@@ -44,6 +44,7 @@ import Settings from "@/pages/settings/Settings";
 import Api from "@/pages/api/Api";
 import Channels from "@/pages/channels/Channels";
 import Agents from "@/pages/agents/Agents";
+import AgentPreview from "@/pages/agents/AgentPreview";
 import Notifications from "@/pages/notifications/Notifications";
 import ToolsManagement from "@/pages/tools/ToolsManagement";
 import ChatBotPlayground from "@/pages/agents/ChatBotPlayground";
@@ -125,6 +126,7 @@ function App() {
 
         {/* Protected Dashboard Routes (Company Workplace & Super Admin Workplace) */}
         <Route element={<ProtectedRoute />}>
+          <Route path="/agents/:agentId/preview" element={<AgentPreview />} />
           {/* Company Workplace (Accessible to Company Admins and Super Admins) */}
           <Route element={<AdminLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />

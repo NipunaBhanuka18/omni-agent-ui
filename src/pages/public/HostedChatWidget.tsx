@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Bot, Send, User, Headset, CheckCircle2, ShieldCheck, RefreshCw, AlertCircle, FileText } from 'lucide-react';
 import { apiClient } from '@/api/apiClient';
+import { readHandoffs, writeHandoffs, readMessages, writeMessages } from '@/store/handoffStorage';
 
 interface FormField {
   id: string;
@@ -31,7 +32,7 @@ export default function HostedChatWidget() {
 
   const [agentInfo, setAgentInfo] = useState<{ name: string; tenantId: string; model: string }>({
     name: `${companySlug.toUpperCase()} ${agentSlug.toUpperCase()} Assistant`,
-    tenantId: companySlug,
+    tenantId: '',
     model: 'SLT-Specialist-v3',
   });
 
@@ -42,9 +43,14 @@ export default function HostedChatWidget() {
   const [isEscalated, setIsEscalated] = useState(false);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const sessionIdRef = useRef(`sess-${crypto.randomUUID()}`);
 
   // 1. Resolve Agent URL (`GET /resolve-chat-url?company=...&agent=...`)
   useEffect(() => {
+    let cancelled = false;
+    sessionIdRef.current = `sess-${crypto.randomUUID()}`;
+    setIsEscalated(false);
+    setAgentInfo({ name: `${companySlug.toUpperCase()} ${agentSlug.toUpperCase()} Assistant`, tenantId: '', model: '' });
     const resolveAgent = async () => {
       setIsLoadingAgent(true);
       try {
@@ -52,17 +58,17 @@ export default function HostedChatWidget() {
           params: { company: companySlug, agent: agentSlug },
         });
 
-        if (data && data.agent) {
+        if (!cancelled && data?.success && typeof data.tenantId === 'string' && data.tenantId) {
           setAgentInfo({
-            name: data.agent.name || `${companySlug.toUpperCase()} Assistant`,
-            tenantId: data.agent.tenantId || companySlug,
-            model: data.agent.model || 'SLT-Specialist-v3',
+            name: data.agentName || `${companySlug.toUpperCase()} Assistant`,
+            tenantId: data.tenantId,
+            model: '',
           });
         }
       } catch (err) {
         // Fallback simulation mode
       } finally {
-        setIsLoadingAgent(false);
+        if (!cancelled) setIsLoadingAgent(false);
       }
     };
 
@@ -76,6 +82,7 @@ export default function HostedChatWidget() {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
     ]);
+    return () => { cancelled = true; };
   }, [companySlug, agentSlug]);
 
   useEffect(() => {
@@ -84,19 +91,19 @@ export default function HostedChatWidget() {
 
   // Listen for Live Agent replies when escalated
   useEffect(() => {
-    if (!isEscalated) return;
-    const sessId = 'sess-dialog-001';
+    if (!isEscalated || !agentInfo.tenantId) return;
+    const sessId = sessionIdRef.current;
 
     const checkAgentMessages = () => {
       try {
-        const storedMap = JSON.parse(localStorage.getItem('omni_handoff_messages') || '{}');
+        const storedMap = readMessages(agentInfo.tenantId);
         const sessionMsgs = storedMap[sessId] || [];
         const agentReplies = sessionMsgs.filter((m: any) => m.sender === 'agent');
         if (agentReplies.length > 0) {
           setMessages((prev) => {
-            const existingTexts = new Set(prev.map((p) => p.text));
+            const existingIds = new Set(prev.map((p) => p.id));
             const newAgentMsgs = agentReplies
-              .filter((ar: any) => !existingTexts.has(`[Live Agent]: ${ar.text}`))
+              .filter((ar: any) => !existingIds.has(ar.id))
               .map((ar: any) => ({
                 id: ar.id || `ag-${Date.now()}`,
                 sender: 'bot' as const,
@@ -120,7 +127,7 @@ export default function HostedChatWidget() {
       clearInterval(interval);
       window.removeEventListener('storage', checkAgentMessages);
     };
-  }, [isEscalated]);
+  }, [isEscalated, agentInfo.tenantId]);
 
   // 2. Handle Send Customer Query
   const handleSendQuery = async (e?: React.FormEvent) => {
@@ -139,9 +146,9 @@ export default function HostedChatWidget() {
     setInputText('');
 
     if (isEscalated) {
-      const sessId = 'sess-dialog-001';
+      const sessId = sessionIdRef.current;
       try {
-        const storedMap = JSON.parse(localStorage.getItem('omni_handoff_messages') || '{}');
+        const storedMap = readMessages(agentInfo.tenantId);
         const list = storedMap[sessId] || [];
         list.push({
           id: userMsg.id,
@@ -150,13 +157,13 @@ export default function HostedChatWidget() {
           timestamp: userMsg.timestamp,
         });
         storedMap[sessId] = list;
-        localStorage.setItem('omni_handoff_messages', JSON.stringify(storedMap));
+        writeMessages(agentInfo.tenantId, storedMap);
 
-        const storedHandoffs = JSON.parse(localStorage.getItem('omni_active_handoffs') || '[]');
+        const storedHandoffs = readHandoffs(agentInfo.tenantId);
         const updated = storedHandoffs.map((s: any) =>
           s.id === sessId ? { ...s, lastMessage: userMsg.text } : s
         );
-        localStorage.setItem('omni_active_handoffs', JSON.stringify(updated));
+        writeHandoffs(agentInfo.tenantId, updated);
       } catch (e) {
         console.error(e);
       }
@@ -297,20 +304,22 @@ export default function HostedChatWidget() {
 
   // 4. Request Human Assistant Escalation (`POST /agent/handoff` or `POST /escalate`)
   const handleRequestHuman = async () => {
+    if (!agentInfo.tenantId) return;
     setIsSending(true);
-    const sessId = 'sess-dialog-001';
+    const sessId = sessionIdRef.current;
 
     try {
       await fetch('http://localhost:3001/api/chat/handoff/request', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-tenant-id': 'slt',
+          'x-tenant-id': agentInfo.tenantId,
         },
         body: JSON.stringify({
+          tenantId: agentInfo.tenantId,
           sessionId: sessId,
-          customerName: `${agentInfo.name.replace('Assistant', '').trim()} Web Customer`,
-          issueSummary: messages[messages.length - 1]?.text || 'Customer requested human assistant escalation.',
+          customerInfo: { name: `${agentInfo.name.replace('Assistant', '').trim()} Web Customer` },
+          reason: 'Customer requested a live agent.',
         }),
       });
     } catch {
@@ -321,36 +330,38 @@ export default function HostedChatWidget() {
       id: sessId,
       customerName: `${agentInfo.name.replace('Assistant', '').trim()} Web Customer`,
       channel: 'web' as const,
-      tenantId: agentInfo.tenantId || 'slt',
-      lastMessage: messages[messages.length - 1]?.text || 'I need to connect with a live agent, a human agent please.',
+      tenantId: agentInfo.tenantId,
+      lastMessage: 'Customer requested a live agent.',
       timestamp: 'Just now',
       status: 'QUEUED' as const,
       unreadCount: 1,
     };
 
     try {
-      const existing = JSON.parse(localStorage.getItem('omni_active_handoffs') || '[]');
+      const existing = readHandoffs(agentInfo.tenantId);
       const filtered = existing.filter((s: any) => s.id !== sessId);
-      localStorage.setItem('omni_active_handoffs', JSON.stringify([escalatedSession, ...filtered]));
+      writeHandoffs(agentInfo.tenantId, [escalatedSession, ...filtered]);
 
-      const storedMap = JSON.parse(localStorage.getItem('omni_handoff_messages') || '{}');
+      const storedMap = readMessages(agentInfo.tenantId);
       storedMap[sessId] = [
-        ...messages.map((m) => ({
-          id: m.id,
-          sender: m.sender === 'user' ? 'customer' : m.sender === 'system' ? 'system' : 'agent',
-          text: m.text,
-          timestamp: m.timestamp,
-        })),
         {
           id: `sys-${Date.now()}`,
           sender: 'system',
-          text: 'Escalation triggered by Customer. Session assigned to Live Agent Queue.',
+          text: 'Customer requested a human assistant in this browser.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ];
-      localStorage.setItem('omni_handoff_messages', JSON.stringify(storedMap));
+      writeMessages(agentInfo.tenantId, storedMap);
     } catch (e) {
       console.error(e);
+      setIsSending(false);
+      setMessages((prev) => [...prev, {
+        id: `sys-${Date.now()}`,
+        sender: 'system',
+        text: 'Unable to save your handoff in this browser. Please try again.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      }]);
+      return;
     }
 
     setIsEscalated(true);
@@ -360,7 +371,7 @@ export default function HostedChatWidget() {
       {
         id: `sys-${Date.now()}`,
         sender: 'system',
-        text: '🎧 Human Assistant Escalation Requested. A Live Agent is joining your chat session shortly...',
+        text: 'Human assistant requested in this browser. This local demo only connects tabs in the same browser.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
     ]);
@@ -379,7 +390,7 @@ export default function HostedChatWidget() {
               <h2 className="text-sm font-black tracking-tight">{agentInfo.name}</h2>
               <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {isEscalated ? 'Connected to Live Human Agent' : 'AI Assistant (Online)'}
+                {isEscalated ? 'Human Agent Requested' : 'AI Assistant (Online)'}
               </span>
             </div>
           </div>
@@ -387,7 +398,7 @@ export default function HostedChatWidget() {
           {/* Request Human Assistant Button */}
           <button
             onClick={handleRequestHuman}
-            disabled={isEscalated || isSending}
+            disabled={isEscalated || isSending || isLoadingAgent || !agentInfo.tenantId}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md ${
               isEscalated
                 ? 'bg-emerald-600 text-white opacity-90 cursor-default'
