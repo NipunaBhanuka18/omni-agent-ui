@@ -3,110 +3,34 @@ import { Headset, Power, MessageSquare, Send, User, CheckCircle2, Clock, Shield,
 import { apiClient } from '@/api/apiClient';
 import { ENV } from '@/config/env';
 import { useAuthStore } from '@/store/authStore';
-
-interface ChatSession {
-  id: string;
-  customerName: string;
-  channel: 'web' | 'whatsapp' | 'messenger' | 'sms';
-  tenantId: string;
-  lastMessage: string;
-  timestamp: string;
-  status: 'QUEUED' | 'ACTIVE' | 'RESOLVED';
-  unreadCount?: number;
-}
-
-interface ChatMessage {
-  id: string;
-  sender: 'customer' | 'agent' | 'system';
-  text: string;
-  timestamp: string;
-}
+import { appendHandoffMessage, readHandoffs, writeHandoffs, readMessages, type HandoffSession as ChatSession, type HandoffMessage as ChatMessage } from '@/store/handoffStorage';
 
 export default function LiveAgentConsole() {
   const { user } = useAuthStore();
   const [isOnline, setIsOnline] = useState(true);
   const [presenceLoading, setPresenceLoading] = useState(false);
-  const [sessions, setSessions] = useState<ChatSession[]>([
-    {
-      id: 'sess-dialog-001',
-      customerName: 'Dialog Customer (Web)',
-      channel: 'web',
-      tenantId: user?.tenantId || 'slt',
-      lastMessage: 'I need to connect with a live agent, a human agent please.',
-      timestamp: 'Just now',
-      status: 'QUEUED',
-      unreadCount: 1,
-    },
-    {
-      id: 'sess-001',
-      customerName: 'Kamal Perera',
-      channel: 'web',
-      tenantId: user?.tenantId || 'slt',
-      lastMessage: 'I need help setting up my Fiber ONU router.',
-      timestamp: 'Just now',
-      status: 'QUEUED',
-      unreadCount: 1,
-    },
-    {
-      id: 'sess-002',
-      customerName: 'Dilini Fernando',
-      channel: 'whatsapp',
-      tenantId: user?.tenantId || 'slt',
-      lastMessage: 'Can someone check my bill payment for September?',
-      timestamp: '5m ago',
-      status: 'ACTIVE',
-      unreadCount: 0,
-    },
-  ]);
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState('');
+  const [messagesMap, setMessagesMap] = useState<Record<string, ChatMessage[]>>({});
 
-  const [activeSessionId, setActiveSessionId] = useState<string>('sess-dialog-001');
-  const [messagesMap, setMessagesMap] = useState<Record<string, ChatMessage[]>>({
-    'sess-dialog-001': [
-      { id: 'm-d1', sender: 'customer', text: 'I need to connect with a live agent, a human agent please.', timestamp: '11:31 AM' },
-      { id: 'm-d2', sender: 'system', text: '[Billing Specialist]: Account SLT-9982-555 balance is LKR 1500.5. Due Date: 2026-09-15.', timestamp: '11:31 AM' },
-      { id: 'm-d3', sender: 'system', text: 'Escalation triggered by Customer. Session assigned to Live Agent Queue.', timestamp: '11:31 AM' },
-    ],
-    'sess-001': [
-      { id: 'm-1', sender: 'customer', text: 'Hello, the AI bot referred me to a human agent.', timestamp: '10:14 AM' },
-      { id: 'm-2', sender: 'system', text: 'Escalation triggered by Customer. Session assigned to Live Agent Queue.', timestamp: '10:15 AM' },
-      { id: 'm-3', sender: 'customer', text: 'I need help setting up my Fiber ONU router.', timestamp: '10:15 AM' },
-    ],
-    'sess-002': [
-      { id: 'm-10', sender: 'customer', text: 'Can someone check my bill payment for September?', timestamp: '10:05 AM' },
-      { id: 'm-11', sender: 'agent', text: 'Hello Dilini, I am checking your transaction ID TXN-88219482 now.', timestamp: '10:06 AM' },
-    ],
-  });
-
+  const [sendError, setSendError] = useState('');
   const [inputText, setInputText] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Sync handoffs & messages with localStorage and backend
+  // Only read data belonging to the current tenant. Old global keys have no
+  // reliable ownership and must not be displayed in any tenant's inbox.
+  const tenantId = user?.tenantId || user?.['custom:tenant_id'] || '';
   useEffect(() => {
+    setSessions([]);
+    setMessagesMap({});
+    setActiveSessionId('');
     const syncFromStorage = () => {
-      try {
-        const storedHandoffs = JSON.parse(localStorage.getItem('omni_active_handoffs') || '[]');
-        if (storedHandoffs && storedHandoffs.length > 0) {
-          setSessions((prev) => {
-            const existingMap = new Map(prev.map((s) => [s.id, s]));
-            for (const item of storedHandoffs) {
-              existingMap.set(item.id, item);
-            }
-            return Array.from(existingMap.values());
-          });
-        }
-        const storedMessages = JSON.parse(localStorage.getItem('omni_handoff_messages') || '{}');
-        if (Object.keys(storedMessages).length > 0) {
-          setMessagesMap((prev) => ({
-            ...prev,
-            ...storedMessages,
-          }));
-        }
-      } catch (e) {
-        console.error(e);
-      }
+      const nextSessions = readHandoffs(tenantId);
+      setSessions(nextSessions);
+      setMessagesMap(readMessages(tenantId));
+      setActiveSessionId((current) => nextSessions.some((s) => s.id === current) ? current : nextSessions[0]?.id || '');
     };
-
     syncFromStorage();
     const interval = setInterval(syncFromStorage, 2000);
     window.addEventListener('storage', syncFromStorage);
@@ -114,25 +38,26 @@ export default function LiveAgentConsole() {
       clearInterval(interval);
       window.removeEventListener('storage', syncFromStorage);
     };
-  }, []);
+  }, [tenantId]);
 
-  const activeSession = sessions.find((s) => s.id === activeSessionId) || sessions[0];
-  const currentMessages = messagesMap[activeSessionId] || [];
-
+  const tenantSessions = sessions.filter((s) => tenantId && s.tenantId === tenantId);
+  const activeSession = tenantSessions.find((s) => s.id === activeSessionId);
+  const currentMessages = activeSession ? messagesMap[activeSessionId] || [] : [];
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [currentMessages]);
 
   // Handle Presence Toggle (POST /agent/presence/online or /offline)
   const togglePresence = async () => {
+    if (!tenantId || !user?.id) return;
     setPresenceLoading(true);
     const targetState = !isOnline;
     const endpoint = targetState ? '/agent/presence/online' : '/agent/presence/offline';
 
     try {
       await apiClient.post(endpoint, {
-        agentId: user?.id || 'agent-01',
-        tenantId: user?.tenantId || 'slt',
+        agentId: user.id,
+        tenantId,
       });
       setIsOnline(targetState);
     } catch {
@@ -146,7 +71,7 @@ export default function LiveAgentConsole() {
   // Send Live Chat Message
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim() || !activeSessionId) return;
+    if (!inputText.trim() || !activeSessionId || !tenantId || !activeSession) return;
 
     const newMsg: ChatMessage = {
       id: `m-${Date.now()}`,
@@ -155,39 +80,22 @@ export default function LiveAgentConsole() {
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
-    const updatedMessages = [...(messagesMap[activeSessionId] || []), newMsg];
-
-    setMessagesMap((prev) => ({
-      ...prev,
-      [activeSessionId]: updatedMessages,
-    }));
-
-    setSessions((prev) =>
-      prev.map((s) =>
-        s.id === activeSessionId ? { ...s, lastMessage: inputText.trim(), status: 'ACTIVE' } : s
-      )
-    );
-
-    // Save to localStorage for bidirectional live sync with HostedChatWidget
     try {
-      const storedMap = JSON.parse(localStorage.getItem('omni_handoff_messages') || '{}');
-      storedMap[activeSessionId] = updatedMessages;
-      localStorage.setItem('omni_handoff_messages', JSON.stringify(storedMap));
-
-      const storedHandoffs = JSON.parse(localStorage.getItem('omni_active_handoffs') || '[]');
-      const updatedHandoffs = storedHandoffs.map((s: ChatSession) =>
-        s.id === activeSessionId ? { ...s, lastMessage: inputText.trim(), status: 'ACTIVE' } : s
-      );
-      localStorage.setItem('omni_active_handoffs', JSON.stringify(updatedHandoffs));
-    } catch (e) {
-      console.error(e);
+      const { sessions, transcripts } = appendHandoffMessage(tenantId, activeSessionId, newMsg);
+      setSessions(sessions);
+      setMessagesMap(transcripts);
+      setSendError('');
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : 'Could not save this reply.');
+      return;
     }
 
     const sentText = inputText;
     setInputText('');
+    if (activeSessionId.startsWith('preview-')) return;
 
     try {
-      await apiClient.post(`/tenant/${user?.tenantId || 'slt'}/agent/inbox/message`, {
+      await apiClient.post(`/tenant/${encodeURIComponent(tenantId)}/agent/inbox/message`, {
         sessionId: activeSessionId,
         text: sentText,
         sender: 'agent',
@@ -202,11 +110,11 @@ export default function LiveAgentConsole() {
       prev.map((s) => (s.id === sessionIdToResolve ? { ...s, status: 'RESOLVED' } : s))
     );
     try {
-      const storedHandoffs = JSON.parse(localStorage.getItem('omni_active_handoffs') || '[]');
+      const storedHandoffs = readHandoffs(tenantId);
       const updatedHandoffs = storedHandoffs.map((s: ChatSession) =>
         s.id === sessionIdToResolve ? { ...s, status: 'RESOLVED' } : s
       );
-      localStorage.setItem('omni_active_handoffs', JSON.stringify(updatedHandoffs));
+      writeHandoffs(tenantId, updatedHandoffs);
     } catch (e) {
       console.error(e);
     }
@@ -214,6 +122,7 @@ export default function LiveAgentConsole() {
 
   return (
     <div className="h-[calc(100vh-8.5rem)] min-h-[500px] flex flex-col font-sans space-y-4 max-w-7xl mx-auto w-full pb-2">
+      {sendError && <p role="alert">{sendError}</p>}
       {/* Top Banner Header with Presence Toggle */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-5 rounded-3xl border border-indigo-900/50 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -223,7 +132,7 @@ export default function LiveAgentConsole() {
           <div>
             <h1 className="text-xl font-black tracking-tight">Live Agent Inbox & Presence Console</h1>
             <p className="text-xs text-slate-300">
-              Agent ID: <span className="font-mono text-cyan-300">{user?.email || 'live_agent@slt.lk'}</span> | Tenant: <span className="font-mono text-emerald-300">{user?.tenantId || 'slt'}</span>
+              Agent ID: <span className="font-mono text-cyan-300">{user?.email || 'Unavailable'}</span> | Tenant: <span className="font-mono text-emerald-300">{tenantId || 'Unavailable'}</span>
             </p>
           </div>
         </div>
@@ -239,7 +148,7 @@ export default function LiveAgentConsole() {
 
           <button
             onClick={togglePresence}
-            disabled={presenceLoading}
+            disabled={presenceLoading || !tenantId || !user?.id}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md ${
               isOnline
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
@@ -261,7 +170,7 @@ export default function LiveAgentConsole() {
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black uppercase text-slate-700 tracking-wider">Incoming Queues</h3>
               <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-black">
-                {sessions.length} Active
+                {tenantSessions.filter((s) => s.status !== 'RESOLVED').length} Active
               </span>
             </div>
 
@@ -278,7 +187,10 @@ export default function LiveAgentConsole() {
           </div>
 
           <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-            {sessions.map((s) => {
+            {tenantSessions.length === 0 && (
+              <p className="p-4 text-xs text-slate-500">No customer handoffs for this company in this browser.</p>
+            )}
+            {tenantSessions.filter((s) => s.customerName.toLowerCase().includes(searchQuery.toLowerCase())).map((s) => {
               const active = s.id === activeSessionId;
               return (
                 <div
@@ -393,7 +305,7 @@ export default function LiveAgentConsole() {
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-slate-400 text-xs">
               <MessageSquare className="w-10 h-10 mb-2" />
-              <span>Select a customer session to start live chat.</span>
+              <span>No customer session selected. New handoffs for this company will appear here.</span>
             </div>
           )}
         </div>
