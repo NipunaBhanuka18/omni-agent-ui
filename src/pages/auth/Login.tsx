@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { consolePath } from '@/api/liveConsole';
 import InputField from '@/components/InputField';
 import Button from '@/components/Button';
 import { useAuthStore } from '@/store/authStore';
@@ -8,6 +9,8 @@ import { Bot, Mail, Lock, Building2, Layers, Cpu, Shield } from 'lucide-react';
 
 export default function Login() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const consoleTenantId = typeof state?.consoleTenantId === 'string' ? state.consoleTenantId : '';
   const login = useAuthStore((state) => state.login);
 
   const [formData, setFormData] = useState({
@@ -70,6 +73,10 @@ export default function Login() {
       try {
         data = await apiClient.post('/api/auth/login', { email: formData.email, password: formData.password });
       } catch (postErr: any) {
+        if (consoleTenantId) {
+          setErrors({ email: postErr.message || 'Could not sign in to the live console.' });
+          return;
+        }
         // If the backend returned an explicit error (e.g. 401 Unauthorized / deleted workspace), display it
         if (postErr?.message && !postErr.message.toLowerCase().includes('failed to fetch') && !postErr.message.toLowerCase().includes('network')) {
           setErrors({ email: postErr.message || 'Invalid credentials or workspace has been deactivated.' });
@@ -102,6 +109,15 @@ export default function Login() {
       }
 
       if (data && data.success) {
+        if (consoleTenantId) {
+          if (data.user.tenantId !== consoleTenantId || !['company', 'live_agent'].includes(data.user.role)) {
+            setErrors({ email: 'Use a company administrator or live agent account for the company that shared this link.' });
+            return;
+          }
+          login(data.user, data.token);
+          navigate(consolePath(consoleTenantId), { replace: true });
+          return;
+        }
         login(data.user, data.token);
         if (data.user.role === 'superadmin') {
           navigate('/admin/dashboard');
@@ -208,10 +224,10 @@ export default function Login() {
           <div>
             <div className="mb-6">
               <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-                Welcome to Omni Channel Agent
+                {consoleTenantId ? 'Sign in to the Live Agent Console' : 'Welcome to Omni Channel Agent'}
               </h2>
               <p className="text-xs text-slate-500 mt-1 font-normal">
-                Sign in with your company work email to access your workspace
+                {consoleTenantId ? 'Use your staff account for ' + consoleTenantId + '.' : 'Sign in with your company work email to access your workspace'}
               </p>
             </div>
 
