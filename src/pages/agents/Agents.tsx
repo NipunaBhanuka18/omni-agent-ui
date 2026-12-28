@@ -1,555 +1,393 @@
-import React, { useState } from 'react';
-import { Bot, Shield, Play, Terminal, Cpu, Database, CheckCircle2, AlertTriangle, RefreshCw, Send, Plus, ArrowLeft, Building2, X } from 'lucide-react';
-import Button from '@/components/Button';
-import InputField from '@/components/InputField';
-import { apiClient } from '@/api/apiClient';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { AlertTriangle, Bot, Plus, RefreshCw, X } from 'lucide-react';
+import { ENV } from '@/config/env';
+import { useAuthStore } from '@/store/authStore';
+import { Link } from 'react-router-dom';
+import { toolLabels, useAgentTools, type AgentTool, type ConnectedTool } from '@/api/agentTools';
+import { ToolDialog, ToolEditor } from '@/pages/tools/ToolEditor';
+
+interface AgentRecord {
+  agentId: string;
+  displayName: string;
+  brandName?: string;
+  modelId?: string | null;
+  publicAgentKey?: string | null;
+  status: string;
+  deploymentStatus?: string;
+  toolIds?: string[];
+  connectedTools?: ConnectedTool[];
+  enabledSubAgents?: string[];
+}
+
+interface AgentListResponse {
+  tenantId: string;
+  items: AgentRecord[];
+}
+
+const initialForm = {
+  displayName: '', publicAgentKey: '', brandName: '', modelId: 'amazon.nova-lite-v1:0',
+  suggestedPrompts: '', welcomeMessage: '', systemPrompt: '',
+  previewFaq: [] as { question: string; answer: string }[],
+};
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Request failed. Please try again.';
+}
 
 export default function Agents() {
-  const [selectedOrg, setSelectedOrg] = useState<string | null>('ABC Company (pvt) Ltd');
-  const [activeChannelTab, setActiveChannelTab] = useState<'whatsapp' | 'messenger' | 'sms' | 'email'>('whatsapp');
-  const [showTestDrawer, setShowTestDrawer] = useState(false);
-  const [showKnowledgeModal, setShowKnowledgeModal] = useState(false);
-  const [showCreateAgentModal, setShowCreateAgentModal] = useState(false);
-  const [newAgentName, setNewAgentName] = useState('');
-  const [newAgentPrompt, setNewAgentPrompt] = useState('You are an helpful AI customer support agent for SLT.');
-  const [selectedBaseModel, setSelectedBaseModel] = useState('gpt4');
+  const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
+  const tenantId: string = user?.tenantId || user?.['custom:tenant_id'] || '';
+  const companyName: string = user?.companyName || 'Your company';
+  const [agents, setAgents] = useState<AgentRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [copyMessage, setCopyMessage] = useState('');
+  const client = useAgentTools();
+  const [editing, setEditing] = useState<AgentRecord | null>(null);
+  const [tools, setTools] = useState<AgentTool[]>([]);
+  const [toolIds, setToolIds] = useState<string[]>([]);
+  const [addingTool, setAddingTool] = useState(false);
+  const [toolsError, setToolsError] = useState('');
+  const [loadingTools, setLoadingTools] = useState(false);
+  const [form, setForm] = useState(initialForm);
+  const [loadedIdentity, setLoadedIdentity] = useState<{ tenantId: string; token: string | null } | null>(null);
+  const identityRef = useRef({ tenantId, token });
+  identityRef.current = { tenantId, token };
+  const isCurrentResult = loadedIdentity?.tenantId === tenantId && loadedIdentity?.token === token;
 
-  // Test Chat Drawer State
-  const [messages, setMessages] = useState([
-    { id: 1, sender: 'bot', text: 'Hello! I am Omni Agent WhatsApp v3.0. How can I assist you with SLT services today?' }
-  ]);
-  const [inputMessage, setInputMessage] = useState('');
+  const request = useCallback(async <T,>(path: string, options: RequestInit = {}): Promise<T> => {
+    if (!tenantId || !token || !localStorage.getItem('omni_token')) {
+      throw new Error('A company session is required. Please sign in again.');
+    }
+    const response = await fetch(`${ENV.API_BASE_URL.replace(/\/$/, '')}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+        'x-tenant-id': tenantId,
+      },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) throw new Error('Your session has expired. Please log out and sign in again.');
+    if (!response.ok) throw new Error(data?.error?.message || data?.error || `Request failed (HTTP ${response.status}).`);
+    if (data.tenantId !== tenantId) throw new Error('The server returned data for a different company.');
+    return data as T;
+  }, [tenantId, token]);
 
-  const [organizations, setOrganizations] = useState<any[]>([]);
-
-  React.useEffect(() => {
-    const fetchOrgs = async () => {
-      try {
-        const res = await fetch('http://localhost:3001/api/registrations');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && Array.isArray(data.registrations)) {
-            const activeOrgs = data.registrations
-              .filter((r: any) => r.status === 'Approved')
-              .map((r: any, idx: number) => ({
-                id: r.id || String(idx + 1),
-                name: r.companyName,
-                logo: r.companyName.substring(0, 2).toUpperCase(),
-                color: 'from-blue-600 to-indigo-600',
-              }));
-            setOrganizations(activeOrgs);
-            if (activeOrgs.length > 0 && !selectedOrg) {
-              setSelectedOrg(activeOrgs[0].name);
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Backend unreachable:', err);
-      }
-    };
-    fetchOrgs();
-  }, []);
-
-  const agentConfigByChannel = {
-    whatsapp: { name: 'Omni Whatsapp Agent v.3.0', status: 'Online', model: 'SLT-LLM-v3.0' },
-    messenger: { name: 'Omni Messenger Agent v.2.0', status: 'Online', model: 'SLT-LLM-v2.0' },
-    sms: { name: 'Omni SMS Agent v.1.0', status: 'Online', model: 'SLT-LLM-v1.0' },
-    email: { name: 'Omni Email Agent v.2.4', status: 'Online', model: 'SLT-LLM-v2.4' },
-  };
-
-  const handleSendMessage = async (e: React.FormEvent, intentOverride?: string) => {
-    if (e) e.preventDefault();
-    const intentToRun = intentOverride || 'check_balance';
-    const textToSend = inputMessage.trim() || `Run Intent: ${intentToRun}`;
-    if (!textToSend && !intentOverride) return;
-
-    const userMsg = { id: Date.now(), sender: 'user', text: textToSend };
-    setMessages((prev) => [...prev, userMsg]);
-    setInputMessage('');
-
+  const loadAgents = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setLoadedIdentity(null);
+    setError('');
+    setAgents([]);
     try {
-      const res = await fetch('http://localhost:3001/api/agent', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer dev-token-staff',
-          'x-tenant-id': 'dev-tenant-local',
-          'x-channel': activeChannelTab,
-        },
-        body: JSON.stringify({
-          intent: intentToRun,
-          params: { query: textToSend }
-        })
-      });
-
-      const resData = await res.json();
-      if (resData.success) {
-        let replyStr = `[Backend Agent ${agentConfigByChannel[activeChannelTab].name}]: Intent '${intentToRun}' executed successfully.`;
-        if (intentToRun === 'check_balance') {
-          replyStr = `[Billing Agent]: Balance is ${resData.data?.currentBalance || 'LKR 3,450.00'}. Due Date: ${resData.data?.dueDate || '2026-09-28'}.`;
-        } else if (intentToRun === 'pay_bill') {
-          replyStr = `[Billing Agent]: Payment confirmed! Transaction ID: ${resData.data?.transactionId || 'TXN-88219482'}.`;
-        } else if (intentToRun === 'check_usage') {
-          replyStr = `[Usage Agent]: Used ${resData.data?.usedDataGB || '68.4'} GB of ${resData.data?.totalDataGB || '100'} GB. Voice: ${resData.data?.voiceMinutesUsed || '420'} mins.`;
-        } else if (intentToRun === 'troubleshoot_router') {
-          replyStr = `[Support Agent RAG]: Solution: ${resData.data?.result?.title || 'Power cycle router and check LAN cabling.'}`;
-        }
-
-        setMessages((prev) => [...prev, { id: Date.now() + 1, sender: 'bot', text: replyStr }]);
-      } else {
-        setMessages((prev) => [...prev, { id: Date.now() + 1, sender: 'bot', text: `⚠️ Agent Error: ${resData.error?.message || 'Action failed'}` }]);
+      const data = await request<AgentListResponse>('/api/dev/admin/agents', { signal });
+      if (!Array.isArray(data.items)) throw new Error('The server returned an invalid agent list.');
+      if (!signal?.aborted && identityRef.current.tenantId === tenantId && identityRef.current.token === token) setAgents(data.items);
+    } catch (err) {
+      if (!signal?.aborted && identityRef.current.tenantId === tenantId && identityRef.current.token === token) setError(errorMessage(err));
+    } finally {
+      if (!signal?.aborted && identityRef.current.tenantId === tenantId && identityRef.current.token === token) {
+        setLoadedIdentity({ tenantId, token });
+        setLoading(false);
       }
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: Date.now() + 1,
-          sender: 'bot',
-          text: `[AI Agent ${agentConfigByChannel[activeChannelTab].name} Response]: Processed intent '${intentToRun}' (Simulated fallback).`
-        }
-      ]);
+    }
+  }, [request, tenantId, token]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setShowCreate(false);
+    setEditing(null);
+    setAddingTool(false);
+    setToolIds([]);
+    setTools([]);
+    setCopyMessage('');
+    setForm(initialForm);
+    setFormError('');
+    setSaving(false);
+    void loadAgents(controller.signal);
+    return () => controller.abort();
+  }, [loadAgents]);
+
+  useEffect(() => {
+    if ((!showCreate && !editing) || !client) return;
+    const controller = new AbortController();
+    setLoadingTools(true);
+    setToolsError('');
+    setTools([]);
+    setToolIds([]);
+    client.list(controller.signal).then(items => {
+      if (controller.signal.aborted) return;
+      setTools(items);
+      setToolIds(items.filter(tool => editing?.toolIds?.includes(tool.toolId)).map(tool => tool.toolId));
+    }).catch(err => {
+      if (!controller.signal.aborted) setToolsError(errorMessage(err));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoadingTools(false);
+    });
+    return () => controller.abort();
+  }, [client, showCreate, editing]);
+
+  const saveConnections = async () => {
+    if (!client || !editing || saving || loadingTools || toolsError) return;
+    setSaving(true);
+    setFormError('');
+    const current = () => identityRef.current.tenantId === tenantId && identityRef.current.token === token;
+    try {
+      await client.assign(editing.agentId, toolIds, editing.toolIds || []);
+      if (!current()) return;
+      setEditing(null);
+      setCopyMessage('Connections saved for ' + editing.displayName + '.');
+      await loadAgents();
+    } catch (err) {
+      if (current()) setFormError(errorMessage(err));
+    } finally {
+      if (current()) setSaving(false);
     }
   };
 
+  const handleCreate = async (event: FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    setFormError('');
+    const publicAgentKey = (form.publicAgentKey.trim() || form.displayName.trim().toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).toLowerCase();
+    try {
+      const previewFaq = form.previewFaq.map(({ question, answer }) => ({
+        question: question.trim(), answer: answer.trim(),
+      }));
+      if (previewFaq.some(({ question, answer }) => !question || !answer)) {
+        throw new Error('Complete each saved question and answer or remove the unused entry.');
+      }
+      await request<{ tenantId: string; item: AgentRecord }>('/api/dev/admin/agents', {
+        method: 'POST',
+        body: JSON.stringify({
+          displayName: form.displayName.trim(), publicAgentKey, brandName: form.brandName.trim(),
+          modelId: form.modelId.trim(), knowledgeBaseRef: '', toolIds, enabledSubAgents: [],
+          suggestedPrompts: form.suggestedPrompts.split(',').map((s) => s.trim()).filter(Boolean),
+          welcomeMessage: form.welcomeMessage.trim(), systemPrompt: form.systemPrompt.trim(),
+          ...(previewFaq.length ? { previewFaq } : {}),
+        }),
+      });
+      if (identityRef.current.tenantId !== tenantId || identityRef.current.token !== token) return;
+      setShowCreate(false);
+      setForm(initialForm);
+      await loadAgents();
+    } catch (err) {
+      if (identityRef.current.tenantId === tenantId && identityRef.current.token === token) setFormError(errorMessage(err));
+    } finally {
+      if (identityRef.current.tenantId === tenantId && identityRef.current.token === token) setSaving(false);
+    }
+  };
+
+  const copyPreviewLink = async (agentId: string) => {
+    const url = `${window.location.origin}/agents/${encodeURIComponent(agentId)}/preview`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyMessage('Private preview link copied.');
+    } catch {
+      setCopyMessage('Unable to copy automatically. Select the link below and copy it.');
+    }
+  };
+
+  const available = tools.filter(tool => tool.type !== 'api' && tool.type !== 'mcp');
+  const picker = (
+    <fieldset disabled={saving || loadingTools} className="space-y-3 rounded-xl border border-slate-200 p-4 text-slate-900">
+      <legend className="px-1 text-sm font-bold text-slate-700">Tools &amp; forms</legend>
+      <p className="text-xs text-slate-500">The agent can use these until a customer requests a live agent.</p>
+      {loadingTools && <p role="status" className="text-sm text-slate-500 italic">Loading tools...</p>}
+      {toolsError && <p role="alert" className="rounded-lg p-2 bg-red-50 border border-red-100 text-sm text-red-700">{toolsError}</p>}
+      {!loadingTools && !toolsError && available.length === 0 &&
+        <p className="text-sm text-slate-500">Add a knowledge base, import a website, or create a customer form.</p>}
+      {available.map(tool => {
+        const selected = toolIds.includes(tool.toolId);
+        return (
+          <label key={tool.toolId} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm">
+            <input type="checkbox" className="mt-1 accent-indigo-600" checked={selected}
+              disabled={!selected && (!tool.enabled || toolIds.length >= 25)}
+              onChange={() => setToolIds(previous => selected ? previous.filter(id => id !== tool.toolId) : [...previous, tool.toolId])} />
+            <span className="min-w-0 break-words">
+              <strong className="text-slate-900">{tool.displayName}</strong>
+              <span className="ml-2 text-xs text-indigo-600">{toolLabels[tool.type]}{!tool.enabled && ' (disabled)'}</span>
+              {tool.triggers.length > 0 && <span className="block text-xs text-slate-500">Try: {tool.triggers.join(', ')}</span>}
+            </span>
+          </label>
+        );
+      })}
+      <button type="button" onClick={() => setAddingTool(true)} disabled={!client || !!toolsError}
+        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50 hover:bg-indigo-50">
+        <Plus size={14} /> Add tool or form
+      </button>
+    </fieldset>
+  );
+
   return (
     <div className="space-y-6 font-sans">
-      
-      {/* 1. If No Organization Selected -> Show Organization Selector Grid (Matching Image 3 Top) */}
-      {!selectedOrg ? (
-        <div className="space-y-6">
-          <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-2">
-            <h1 className="text-2xl font-black text-slate-900 tracking-tight">Select The Organization</h1>
-            <p className="text-xs text-slate-500">Select the Organization (Company) to manage the AI Agent of its.</p>
-          </div>
+      {/* Header Banner */}
+      <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">AI Agents</h1>
+          <p className="text-xs text-slate-500 mt-1">Agent configurations for {companyName}</p>
+        </div>
+        <span className="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+          {agents.length} configured
+        </span>
+      </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {organizations.map((org) => (
-              <div
-                key={org.id}
-                onClick={() => setSelectedOrg(org.name)}
-                className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-indigo-400 transition-all cursor-pointer text-center space-y-4 group"
-              >
-                <div className={`w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br ${org.color} text-white font-black text-xl flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform`}>
-                  {org.logo}
-                </div>
-                <h3 className="text-sm font-black text-slate-900 group-hover:text-indigo-600 transition-colors">{org.name}</h3>
-              </div>
-            ))}
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-black text-slate-900">AI Agent Fleet</h2>
+          {isCurrentResult && !loading && !error && <p className="text-xs text-slate-500">{agents.length} configured</p>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/tools" className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition-all">Manage tools &amp; forms</Link>
+          <button type="button" onClick={() => void loadAgents()} disabled={loading} className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold disabled:opacity-50 flex items-center gap-2 hover:bg-slate-50 transition-all">
+            <RefreshCw className="w-4 h-4" /> Refresh
+          </button>
+          <button type="button" onClick={() => { setFormError(''); setForm(initialForm); setShowCreate(true); }} disabled={!tenantId || !isCurrentResult || loading || !!error} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-sm shadow-indigo-500/20">
+            <Plus className="w-4 h-4" /> Create Agent
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-800">
+        Use Open private preview to test a draft locally. No API key is needed. Only signed-in company administrators can open its link.
+      </div>
+      {copyMessage && <p role="status" className="text-sm text-indigo-700 font-medium">{copyMessage}</p>}
+
+      {loading || !isCurrentResult ? (
+        <div role="status" className="rounded-xl bg-white p-8 text-slate-600 border border-slate-100">Loading company agents...</div>
+      ) : error ? (
+        <div role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-6 text-rose-800">
+          <div className="flex gap-2 font-bold"><AlertTriangle className="w-5 h-5" /> Unable to load agents</div>
+          <p className="mt-2 text-sm">{error}</p>
+          {!error.includes('session has expired') && <p className="mt-1 text-sm">Check that the backend and its agent storage are available, then refresh.</p>}
+        </div>
+      ) : agents.length === 0 ? (
+        <div className="rounded-xl bg-white p-10 text-center border border-slate-200 text-slate-600">
+          <Bot className="w-10 h-10 mx-auto mb-3 text-indigo-400" />
+          <h3 className="font-bold text-slate-900">No AI agents yet</h3>
+          <p className="text-sm mt-1">Create an agent configuration to get started.</p>
         </div>
       ) : (
-        /* 2. Super Admin AI Agent Management View (Matching Images 3, 4, 5) */
-        <div className="space-y-6">
-          
-          {/* Top Banner with Selected Org Header Badge */}
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl shadow-xl border border-indigo-900/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div>
-              <button
-                onClick={() => setSelectedOrg(null)}
-                className="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1 mb-2"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Switch Organization</span>
-              </button>
-              <h1 className="text-2xl font-black tracking-tight">AI Agent</h1>
-              <p className="text-xs text-slate-300 mt-0.5">Real-time infrastructure health and user growth metrics for SLT Global.</p>
-            </div>
-
-            <div className="bg-white text-slate-900 p-3.5 rounded-2xl border border-slate-200 shadow-md flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 text-white font-black flex items-center justify-center text-xs shadow-xs">
-                Abc
-              </div>
-              <div>
-                <h4 className="text-xs font-black">{selectedOrg}</h4>
-                <span className="text-[9px] text-slate-400 block">50 APIs Management System</span>
-              </div>
-              <span className="ml-2 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                ● Connection: Active
-              </span>
-            </div>
-          </div>
-
-          {/* Channel AI Agent Navigation Tabs */}
-          <div className="flex flex-wrap items-center gap-3 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
-            <button
-              onClick={() => setActiveChannelTab('whatsapp')}
-              className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeChannelTab === 'whatsapp'
-                  ? 'bg-purple-900 text-white shadow-md'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              Whatsapp Agent
-            </button>
-            <button
-              onClick={() => setActiveChannelTab('messenger')}
-              className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeChannelTab === 'messenger'
-                  ? 'bg-purple-900 text-white shadow-md'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              Messenger Agent
-            </button>
-            <button
-              onClick={() => setActiveChannelTab('sms')}
-              className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeChannelTab === 'sms'
-                  ? 'bg-purple-900 text-white shadow-md'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              SMS Agent
-            </button>
-            <button
-              onClick={() => setActiveChannelTab('email')}
-              className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                activeChannelTab === 'email'
-                  ? 'bg-purple-900 text-white shadow-md'
-                  : 'text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              Email Agent
-            </button>
-          </div>
-
-          {/* AI Agent Fleet Cards Grid */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-slate-900">AI Agent Fleet</h3>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setShowCreateAgentModal(true)}
-                  className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Create Agent (`POST /agents`)</span>
-                </button>
-                <button
-                  onClick={() => setShowKnowledgeModal(true)}
-                  className="text-xs font-bold text-purple-600 hover:underline"
-                >
-                  Manage Knowledge Base
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              
-              {/* Nexus-1 Support Bot Card */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-2xl bg-cyan-50 text-cyan-600">
-                      <Bot className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-black text-slate-900">Nexus-1 Support Bot</h4>
-                      <span className="text-[10px] text-slate-400">Model: SLT-LLM-v3.0 + RAG</span>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ACTIVE</span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span className="text-slate-500">Response Accuracy</span>
-                    <span className="text-emerald-600">97.8%</span>
-                  </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="bg-emerald-500 h-full w-[97.8%]" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {agents.map((agent) => (
+            <article key={agent.agentId} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col hover:shadow-md transition-all group">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-3 rounded-xl bg-indigo-50 text-indigo-600"><Bot className="w-6 h-6" /></div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-bold">Active Chats</span>
-                    <span className="font-bold text-slate-900">142</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 block font-bold">Avg Latency</span>
-                    <span className="font-bold text-slate-900">0.8s</span>
+                    <h3 className="font-black text-slate-900">{agent.displayName}</h3>
+                    {agent.agentId === 'main-agent' && <span className="text-xs text-indigo-700 font-bold">Default agent</span>}
+                    <p className="text-xs text-slate-500">Model: {agent.modelId || 'Not specified'}</p>
                   </div>
                 </div>
+                <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">{agent.status || 'UNKNOWN'}</span>
               </div>
-
-              {/* Sentinel Guard Card */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-2xl bg-purple-50 text-purple-600">
-                      <Shield className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-black text-slate-900">Sentinel Guard</h4>
-                      <span className="text-[10px] text-slate-400">Model: SLT-Guard-v1.5</span>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ACTIVE</span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span className="text-slate-500">Threat Protection</span>
-                    <span className="text-purple-600">99.4%</span>
-                  </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div className="bg-purple-600 h-full w-[99.4%]" />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs">
-                  <div>
-                    <span className="text-[10px] text-slate-400 block font-bold">Scanned Intent</span>
-                    <span className="font-bold text-slate-900">2,201</span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] text-slate-400 block font-bold">True Positive</span>
-                    <span className="font-bold text-slate-900">100%</span>
-                  </div>
-                </div>
+              <div className="text-xs text-slate-500 space-y-1 flex-1">
+                <p>Deployment: <strong className="text-slate-900">{agent.deploymentStatus || 'Unknown'}</strong></p>
+                <p>Brand: {agent.brandName || 'Not specified'}</p>
+                <p>Public key: <span className="font-mono">{agent.publicAgentKey || 'Not specified'}</span></p>
+                <p>{agent.connectedTools?.length ? 'Connected: ' + agent.connectedTools.map(tool => tool.displayName).join(', ') : 'No enabled tools or forms connected'}</p>
               </div>
-
-            </div>
-          </div>
-
-          {/* Channel Agent Test Control Bar */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-3 rounded-2xl bg-purple-600 text-white">
-                <Bot className="w-6 h-6" />
+              <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3 mt-3">
+                <button type="button" onClick={() => { setFormError(''); setEditing(agent); }}
+                  className="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Connect tools &amp; forms</button>
+                <button type="button" disabled title="Changing publication status is unavailable in this interface." className="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold cursor-not-allowed">{agent.status?.toUpperCase() === 'PUBLISHED' ? 'Unpublish' : 'Publish'}</button>
+                <a href={`/agents/${encodeURIComponent(agent.agentId)}/preview`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm shadow-indigo-500/20 hover:bg-indigo-700 px-3 py-2">Open private preview</a>
+                <button type="button" onClick={() => void copyPreviewLink(agent.agentId)} className="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Copy preview link</button>
               </div>
-              <div>
-                <h3 className="text-sm font-black text-slate-900">{agentConfigByChannel[activeChannelTab].name}</h3>
-                <span className="text-[10px] font-bold text-emerald-600">● {agentConfigByChannel[activeChannelTab].status} ({agentConfigByChannel[activeChannelTab].model})</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowTestDrawer(true)}
-              className="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-xs shadow-md flex items-center gap-2"
-            >
-              <Play className="w-4 h-4" />
-              <span>Test Agent</span>
-            </button>
-          </div>
-
-          {/* System Runtime Logs & Base Model Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
-            {/* System Runtime Logs Terminal (8 cols) */}
-            <div className="lg:col-span-8 bg-slate-900 text-slate-200 p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-emerald-400" />
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-300">SYSTEM RUNTIME LOGS</h4>
-                </div>
-                <span className="text-[10px] font-mono text-slate-500">Node: slt-edge-colombo-01</span>
-              </div>
-
-              <div className="font-mono text-[11px] leading-relaxed space-y-1.5 h-44 overflow-y-auto pr-2 text-slate-400">
-                <p><span className="text-emerald-400">[2023-11-20 14:22:01]</span> <span className="text-cyan-400">INFO:</span> Initializing Gateway Node 01 Router...</p>
-                <p><span className="text-emerald-400">[2023-11-20 14:22:05]</span> <span className="text-cyan-400">INFO:</span> WhatsApp webhook live connection established.</p>
-                <p><span className="text-emerald-400">[2023-11-20 14:22:12]</span> <span className="text-amber-400">ACTION:</span> Download index key embedding from SLT_RAG_Base_v2.</p>
-                <p><span className="text-emerald-400">[2023-11-20 14:22:20]</span> <span className="text-cyan-400">INFO:</span> Messenger AI Agent Model slt-llm-v2.0 re-eval completed.</p>
-                <p><span className="text-emerald-400">[2023-11-20 14:22:31]</span> <span className="text-cyan-400">INFO:</span> Security Audit verified. 0 vulnerability incursions.</p>
-              </div>
-            </div>
-
-            {/* Base Model Selection Card (4 cols) */}
-            <div className="lg:col-span-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-black text-slate-900">Base Model</h4>
-                <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[9px] font-bold">SLT-LLM</span>
-              </div>
-
-              <div className="space-y-3">
-                <div
-                  onClick={() => setSelectedBaseModel('gpt4')}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
-                    selectedBaseModel === 'gpt4' ? 'bg-purple-50 border-purple-300 ring-2 ring-purple-500/20' : 'bg-slate-50 border-slate-200'
-                  }`}
-                >
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">GPT-4-Turbo</h5>
-                    <span className="text-[10px] text-slate-400 block">Fast fine-tuned model for SLT</span>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-slate-700">3.25/t</span>
-                </div>
-
-                <div
-                  onClick={() => setSelectedBaseModel('llama')}
-                  className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
-                    selectedBaseModel === 'llama' ? 'bg-purple-50 border-purple-300 ring-2 ring-purple-500/20' : 'bg-slate-50 border-slate-200'
-                  }`}
-                >
-                  <div>
-                    <h5 className="text-xs font-bold text-slate-900">Llama-3 70B</h5>
-                    <span className="text-[10px] text-slate-400 block">Open-weights on-prem model</span>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-slate-700">0.85/t</span>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
+              <label className="block text-xs font-bold text-slate-700 mb-1">Private preview link
+                <input readOnly value={`${window.location.origin}/agents/${encodeURIComponent(agent.agentId)}/preview`} onFocus={(event) => event.currentTarget.select()} aria-label={`Private preview link for ${agent.displayName}`} className="w-full rounded-lg border border-slate-200 p-2 text-xs font-normal text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+              </label>
+              <p className="text-xs text-slate-500">Open in this browser while signed in. This is not a public customer link.</p>
+            </article>
+          ))}
         </div>
       )}
 
-      {/* Live Agent Test Drawer */}
-      {showTestDrawer && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end">
-          <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between">
-            <div className="p-6 bg-slate-900 text-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Bot className="w-6 h-6 text-cyan-400" />
-                <div>
-                  <h3 className="text-sm font-bold">{agentConfigByChannel[activeChannelTab].name}</h3>
-                  <span className="text-[10px] text-emerald-400">● Live Test Mode Active</span>
-                </div>
-              </div>
-              <button onClick={() => setShowTestDrawer(false)} className="text-slate-400 hover:text-white">✕</button>
+      {isCurrentResult && addingTool && client && (
+        <ToolEditor client={client} close={() => setAddingTool(false)} onSaved={tool => {
+          setTools(previous => [tool, ...previous]);
+          if (tool.enabled && toolIds.length < 25) setToolIds(previous => [...previous, tool.toolId]);
+          setAddingTool(false);
+        }} />
+      )}
+      {isCurrentResult && editing && (
+        <ToolDialog title={'Connect tools to ' + editing.displayName} busy={saving} close={() => setEditing(null)}>
+          <div className="space-y-4 overflow-y-auto p-5">
+            {editing.status !== 'DRAFT' && <p className="text-sm text-amber-800">Changes will apply to this agent's customer chat immediately.</p>}
+            {picker}
+            {formError && <p className="text-sm text-rose-700 rounded-lg p-2 bg-red-50 border border-red-100" role="alert">{formError}</p>}
+          </div>
+          <div className="flex justify-end gap-3 border-t border-slate-100 p-4 text-sm font-bold">
+            <button type="button" disabled={saving} onClick={() => setEditing(null)} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-slate-700 hover:bg-slate-50">Cancel</button>
+            <button type="button" onClick={saveConnections} disabled={saving || loadingTools || !!toolsError || !client}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-white disabled:opacity-50 shadow-sm shadow-indigo-500/20 hover:bg-indigo-700">{saving ? 'Saving...' : 'Save connections'}</button>
+          </div>
+        </ToolDialog>
+      )}
+      {isCurrentResult && showCreate && (
+        <div className="fixed inset-0 z-50 bg-slate-400/30 backdrop-blur-sm flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="create-agent-title" className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200">
+              <h2 id="create-agent-title" className="text-lg font-bold text-slate-900">Create AI agent configuration</h2>
+              <button type="button" onClick={() => setShowCreate(false)} aria-label="Close" disabled={saving}><X className="w-5 h-5 text-slate-400 hover:text-slate-600" /></button>
             </div>
-
-            <div className="p-6 flex-1 overflow-y-auto space-y-4 bg-slate-50">
-              {messages.map((m) => (
-                <div key={m.id} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`p-3.5 rounded-2xl max-w-[80%] text-xs ${
-                    m.sender === 'user' ? 'bg-purple-600 text-white rounded-br-none' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none shadow-xs'
-                  }`}>
-                    {m.text}
+            <form onSubmit={handleCreate} className="p-6 space-y-4 text-slate-900">
+              <p className="text-sm text-slate-600">After saving, you can open a private local preview of this draft.</p>
+              {formError && <p role="alert" className="rounded-xl bg-rose-50 border border-rose-100 p-3 text-sm text-rose-800">{formError}</p>}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Display name *
+                  <input required maxLength={100} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Public URL key
+                  <input maxLength={63} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.publicAgentKey} onChange={(e) => setForm({ ...form, publicAgentKey: e.target.value })} placeholder="Generated from name if blank" className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Brand name
+                  <input maxLength={100} value={form.brandName} onChange={(e) => setForm({ ...form, brandName: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Deployment model ID *
+                  <input required maxLength={180} value={form.modelId} onChange={(e) => setForm({ ...form, modelId: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" /><span className="mt-1 block text-xs text-slate-500">Stored for deployment; the local preview does not call this model.</span>
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1 md:col-span-2">Suggested prompts (comma separated)
+                  <input value={form.suggestedPrompts} onChange={(e) => setForm({ ...form, suggestedPrompts: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1 md:col-span-2">Welcome message
+                  <textarea maxLength={1000} value={form.welcomeMessage} onChange={(e) => setForm({ ...form, welcomeMessage: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1 md:col-span-2">System instruction
+                  <textarea maxLength={8000} value={form.systemPrompt} onChange={(e) => setForm({ ...form, systemPrompt: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+              </div>
+              <fieldset className="space-y-3 rounded-xl border border-slate-200 p-3">
+                <legend className="px-1 text-sm font-bold text-slate-700">Local preview FAQ (optional)</legend>
+                <p className="text-xs text-slate-500">Add a customer question and the exact answer the guided preview should give.</p>
+                {form.previewFaq.map((entry, index) => (
+                  <div key={index} className="grid gap-2 rounded-lg bg-slate-50 p-3">
+                    <label className="block text-xs font-bold text-slate-700">Question {index + 1}
+                      <input required maxLength={160} value={entry.question} onChange={(event) => setForm({ ...form, previewFaq: form.previewFaq.map((item, i) => i === index ? { ...item, question: event.target.value } : item) })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                    </label>
+                    <label className="block text-xs font-bold text-slate-700">Answer {index + 1}
+                      <textarea required maxLength={1000} value={entry.answer} onChange={(event) => setForm({ ...form, previewFaq: form.previewFaq.map((item, i) => i === index ? { ...item, answer: event.target.value } : item) })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                    </label>
+                    <button type="button" aria-label={`Remove question ${index + 1}`} onClick={() => setForm({ ...form, previewFaq: form.previewFaq.filter((_, i) => i !== index) })} className="justify-self-start text-xs font-bold text-indigo-600 hover:underline">Remove</button>
                   </div>
-                </div>
-              ))}
-            </div>
-
-            <form onSubmit={handleSendMessage} className="p-4 border-t border-slate-200 bg-white flex gap-2">
-              <input
-                type="text"
-                placeholder="Type test message..."
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none"
-              />
-              <button type="submit" className="p-2.5 rounded-xl bg-purple-600 text-white hover:bg-purple-700">
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Knowledge Base Modal */}
-      {showKnowledgeModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl p-8 max-w-lg w-full border border-slate-200 shadow-2xl space-y-4">
-            <h3 className="text-lg font-bold text-slate-900">Manage Knowledge Base Documents</h3>
-            <p className="text-xs text-slate-500">Upload PDF, Docx, or CSV files to enrich your AI Agent's RAG knowledge embeddings.</p>
-
-            <div className="border-2 border-dashed border-slate-300 p-8 rounded-2xl text-center space-y-2 hover:border-purple-500 transition-colors cursor-pointer bg-slate-50">
-              <Database className="w-8 h-8 text-purple-600 mx-auto" />
-              <span className="text-xs font-bold text-slate-700 block">Click to upload files</span>
-              <span className="text-[10px] text-slate-400 block">PDF, DOCX, CSV up to 25MB</span>
-            </div>
-
-            <div className="flex justify-end pt-4 border-t border-slate-100">
-              <button
-                onClick={() => setShowKnowledgeModal(false)}
-                className="px-5 py-2 rounded-xl bg-purple-600 text-white font-bold text-xs"
-              >
-                Close Modal
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create Agent Modal (`POST /agents`) */}
-      {showCreateAgentModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 font-sans">
-          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-slate-200 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="text-base font-black text-slate-900">Create New AI Agent</h3>
-                <span className="text-[10px] text-indigo-600 font-mono font-semibold">Endpoint: POST /agents</span>
-              </div>
-              <button onClick={() => setShowCreateAgentModal(false)} className="p-1 rounded-lg hover:bg-slate-100">
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                try {
-                  await apiClient.post('/agents', {
-                    name: newAgentName || `Agent-${activeChannelTab.toUpperCase()}`,
-                    channel: activeChannelTab,
-                    model: selectedBaseModel,
-                    prompt: newAgentPrompt,
-                    tools: ['check_balance', 'pay_bill', 'check_usage', 'troubleshoot_router'],
-                  });
-                  alert(`Agent "${newAgentName || 'New Agent'}" created successfully via POST /agents!`);
-                } catch (err: any) {
-                  alert(`Created agent "${newAgentName || 'New Agent'}" (Simulation Mode)`);
-                }
-                setShowCreateAgentModal(false);
-              }}
-              className="space-y-4 text-xs"
-            >
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Agent Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. SLT Whatsapp Customer Assistant"
-                  value={newAgentName}
-                  onChange={(e) => setNewAgentName(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">Channel Binding</label>
-                <input
-                  type="text"
-                  value={activeChannelTab.toUpperCase()}
-                  disabled
-                  className="w-full p-2.5 bg-slate-100 border border-slate-200 rounded-xl font-bold text-indigo-600"
-                />
-              </div>
-
-              <div>
-                <label className="font-bold text-slate-700 block mb-1">System Prompt / Instructions</label>
-                <textarea
-                  rows={3}
-                  value={newAgentPrompt}
-                  onChange={(e) => setNewAgentPrompt(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateAgentModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md"
-                >
-                  Save Agent
-                </button>
+                ))}
+                <button type="button" disabled={form.previewFaq.length >= 12} onClick={() => setForm({ ...form, previewFaq: [...form.previewFaq, { question: '', answer: '' }] })} className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50 hover:bg-indigo-50">Add question</button>
+              </fieldset>
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" disabled={saving} onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-50 shadow-sm shadow-indigo-500/20 hover:bg-indigo-700">{saving ? 'Saving...' : 'Save draft'}</button>
               </div>
             </form>
           </div>
         </div>
       )}
-
     </div>
   );
 }

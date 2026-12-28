@@ -1,270 +1,220 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Bot, Send, User, Headset, CheckCircle2, ShieldCheck, RefreshCw, AlertCircle, FileText } from 'lucide-react';
-import { apiClient } from '@/api/apiClient';
-
-interface FormField {
-  id: string;
-  label: string;
-  type: 'text' | 'email' | 'number' | 'select';
-  options?: string[];
-  required?: boolean;
-}
-
-interface DynamicForm {
-  formId: string;
-  title: string;
-  fields: FormField[];
-}
+import { Bot, Send, Headset, RefreshCw } from 'lucide-react';
+import { ENV } from '@/config/env';
+import { askHostedAgent, type ChatForm, type ConnectedTool, type ToolSource } from '@/api/agentTools';
+import AgentChatForm, { AnswerSource, ToolShortcuts } from '@/components/AgentChatForm';
+import { getVisitorChat, newLiveId, sendVisitorMessage, startVisitorChat, type LiveThread } from '@/api/liveConsole';
+import { requestsLiveAgent } from '@/store/handoffStorage';
 
 interface Message {
   id: string;
   sender: 'user' | 'bot' | 'agent' | 'system';
   text: string;
   timestamp: string;
-  form?: DynamicForm;
-  data?: any;
+  form?: ChatForm;
+  source?: ToolSource;
 }
 
 export default function HostedChatWidget() {
   const { companySlug = 'slt', agentSlug = 'support' } = useParams<{ companySlug: string; agentSlug: string }>();
+  return <WidgetConversation key={JSON.stringify([companySlug, agentSlug])} companySlug={companySlug} agentSlug={agentSlug} />;
+}
 
-  const [agentInfo, setAgentInfo] = useState<{ name: string; tenantId: string; model: string }>({
-    name: `${companySlug.toUpperCase()} ${agentSlug.toUpperCase()} Assistant`,
-    tenantId: companySlug,
-    model: 'SLT-Specialist-v3',
+function WidgetConversation({ companySlug, agentSlug }: { companySlug: string; agentSlug: string }) {
+  const [agentInfo, setAgentInfo] = useState<{ name: string; tenantId: string; connectedTools?: ConnectedTool[] }>({
+    name: 'Support assistant',
+    tenantId: '',
   });
-
   const [isLoadingAgent, setIsLoadingAgent] = useState(true);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [isSending, setIsSending] = useState(false);
-  const [isEscalated, setIsEscalated] = useState(false);
-  const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [thread, setThread] = useState<LiveThread | null>(null);
+  const [visitorToken, setVisitorToken] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [pollError, setPollError] = useState('');
+  const pendingMessage = useRef<{ id: string; text: string; token: string } | null>(null);
+  const sessionId = thread?.session.id;
+  const resolved = thread?.session.status === 'RESOLVED';
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // 1. Resolve Agent URL (`GET /resolve-chat-url?company=...&agent=...`)
   useEffect(() => {
+    const controller = new AbortController();
     const resolveAgent = async () => {
-      setIsLoadingAgent(true);
       try {
-        const data = await apiClient.get('/resolve-chat-url', {
-          params: { company: companySlug, agent: agentSlug },
+        const params = new URLSearchParams({ company: companySlug, agent: agentSlug });
+        const response = await fetch(ENV.API_BASE_URL.replace(/\/$/, '') + '/api/resolve-chat-url?' + params, {
+          signal: controller.signal,
         });
-
-        if (data && data.agent) {
-          setAgentInfo({
-            name: data.agent.name || `${companySlug.toUpperCase()} Assistant`,
-            tenantId: data.agent.tenantId || companySlug,
-            model: data.agent.model || 'SLT-Specialist-v3',
-          });
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok || !data.success || typeof data.tenantId !== 'string' || !data.tenantId) {
+          throw new Error('Chat not found');
         }
-      } catch (err) {
-        // Fallback simulation mode
+        setAgentInfo({
+          name: data.agentName || 'Support assistant',
+          tenantId: data.tenantId,
+          connectedTools: data.connectedTools,
+        });
+        setMessages([{
+          id: 'welcome',
+          sender: 'bot',
+          text: data.welcomeMessage || 'How can I help you?',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        }]);
+      } catch {
+        if (!controller.signal.aborted) setSendError('This chat is unavailable. Check the link or refresh to try again.');
       } finally {
-        setIsLoadingAgent(false);
+        if (!controller.signal.aborted) setIsLoadingAgent(false);
       }
     };
-
-    resolveAgent();
-
-    setMessages([
-      {
-        id: 'init-1',
-        sender: 'bot',
-        text: `Welcome to ${companySlug.toUpperCase()} Official Support! How can I assist you today?`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
+    void resolveAgent();
+    return () => controller.abort();
   }, [companySlug, agentSlug]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isSending]);
+  }, [messages, isSending, thread?.messages.length]);
 
-  // 2. Handle Send Customer Query
-  const handleSendQuery = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!inputText.trim()) return;
+  // A send returns the full thread. Cancel older polls so they cannot undo it.
+  useEffect(() => {
+    if (!sessionId || !visitorToken || resolved || isSending) return;
+    const controller = new AbortController();
+    let timer: number;
 
-    const userMsg: Message = {
-      id: `usr-${Date.now()}`,
-      sender: 'user',
-      text: inputText.trim(),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    const poll = async () => {
+      try {
+        const updated = await getVisitorChat(sessionId, visitorToken, controller.signal);
+        if (controller.signal.aborted) return;
+        if (updated.session.id !== sessionId || updated.session.tenantId !== agentInfo.tenantId) {
+          throw new Error('Unexpected live chat session.');
+        }
+        setThread(updated);
+        setPollError('');
+        const pending = pendingMessage.current;
+        if (pending && updated.messages.some(message => message.id === pending.id)) {
+          pendingMessage.current = null;
+          setInputText(value => value.trim() === pending.text ? '' : value);
+          setSendError('');
+        }
+      } catch {
+        if (!controller.signal.aborted) setPollError('Unable to refresh live chat. Reconnecting…');
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(poll, 2000);
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    const text = inputText;
-    setInputText('');
+    timer = window.setTimeout(poll, 2000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [sessionId, visitorToken, agentInfo.tenantId, resolved, isSending]);
+
+  const sendToAgent = async (text: string, fromInput: boolean) => {
+    if (isSending || resolved || !agentInfo.tenantId) return;
     setIsSending(true);
-
+    setSendError('');
     try {
-      const resData = await apiClient.post(
-        '/api/agent',
-        {
-          intent: 'query',
-          params: { query: text },
-        },
-        {
-          tenantId: agentInfo.tenantId,
-          channel: 'web',
-        }
-      );
-
-      if (resData && resData.success) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `bot-${Date.now()}`,
-            sender: 'bot',
-            text: resData.data?.message || 'Thank you for your request.',
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            data: resData.data,
-          },
-        ]);
-      } else {
-        throw new Error('Failed');
+      // Reuse the idempotency key and private visitor credential on a retry.
+      if (pendingMessage.current?.text !== text) {
+        pendingMessage.current = { text, id: newLiveId(), token: visitorToken || 'visitor-' + newLiveId() };
       }
-    } catch {
-      // Offline fallback + sample dynamic form trigger test if user typed "form" or default response
-      setTimeout(() => {
-        let botReply = `Thank you for contacting ${agentInfo.name}. Your query has been recorded.`;
-        let triggerForm: DynamicForm | undefined = undefined;
-
-        if (text.toLowerCase().includes('form') || text.toLowerCase().includes('register') || text.toLowerCase().includes('complain')) {
-          botReply = 'Please fill out the quick support form below so our specialist team can help you immediately:';
-          triggerForm = {
-            formId: 'form-support-ticket',
-            title: 'Customer Support Request Form',
-            fields: [
-              { id: 'fullName', label: 'Full Name', type: 'text', required: true },
-              { id: 'accountNo', label: 'SLT Account Number', type: 'text', required: true },
-              { id: 'issueCategory', label: 'Issue Category', type: 'select', options: ['Fiber Broadband', 'PEO TV', 'Voice Landline', 'Billing'] },
-            ],
-          };
-        }
-
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `bot-${Date.now()}`,
-            sender: 'bot',
-            text: botReply,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            form: triggerForm,
-          },
-        ]);
-      }, 500);
+      const pending = pendingMessage.current;
+      let updated: LiveThread;
+      if (sessionId) {
+        updated = await sendVisitorMessage(sessionId, visitorToken, text, pending.id);
+      } else {
+        const customerName = (agentInfo.name.replace('Assistant', '').trim() + ' Web Customer').slice(0, 160);
+        const created = await startVisitorChat(agentInfo.tenantId, customerName, text, pending.id, pending.token);
+        if (!created.visitorToken) throw new Error('Could not connect to the live chat.');
+        setVisitorToken(created.visitorToken);
+        updated = created;
+      }
+      if (updated.session.tenantId !== agentInfo.tenantId || (sessionId && updated.session.id !== sessionId)) {
+        throw new Error('Unexpected live chat session.');
+      }
+      setThread(updated);
+      pendingMessage.current = null;
+      setPollError('');
+      if (fromInput) setInputText('');
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : 'Could not send your message. Please try again.');
     } finally {
       setIsSending(false);
     }
   };
 
-  // 3. Handle Dynamic Form Submission (`POST /forms/submit`)
-  const handleFormSubmit = async (e: React.FormEvent, formId: string) => {
-    e.preventDefault();
+  const handleSendQuery = async (input: string, toolId?: string) => {
+    const text = input.trim();
+    if (!text || !agentInfo.tenantId || isSending || resolved) return;
+    if (thread || (!toolId && requestsLiveAgent(text))) {
+      await sendToAgent(text, true);
+      return;
+    }
+
     setIsSending(true);
-
+    setSendError('');
     try {
-      await apiClient.post(
-        '/forms/submit',
-        {
-          formId,
-          formData: formValues,
-        },
-        { tenantId: agentInfo.tenantId }
-      );
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: `✅ Form submitted successfully! Reference ID: REF-${Math.floor(100000 + Math.random() * 900000)}`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `bot-${Date.now()}`,
-          sender: 'bot',
-          text: `✅ Form submitted successfully! Reference ID: REF-${Math.floor(100000 + Math.random() * 900000)} (Saved)`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
+      const answer = await askHostedAgent(companySlug, agentSlug, text, toolId);
+      const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const exchange: Message[] = [
+        { id: newLiveId(), sender: 'user', text, timestamp },
+        { id: newLiveId(), sender: 'bot', text: answer.reply, timestamp, form: answer.form, source: answer.source },
+      ];
+      setMessages(previous => [...previous, ...exchange]);
+      if (!toolId) setInputText('');
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : 'Could not send your message. Please try again.');
     } finally {
       setIsSending(false);
     }
   };
 
-  // 4. Request Human Assistant Escalation (`POST /agent/handoff` or `POST /escalate`)
-  const handleRequestHuman = async () => {
-    setIsSending(true);
-    try {
-      await apiClient.post(
-        '/agent/handoff',
-        {
-          companySlug,
-          agentSlug,
-          reason: 'Customer requested human assistant escalation.',
-        },
-        { tenantId: agentInfo.tenantId }
-      );
-    } catch {
-      // Simulation mode handoff trigger
-    } finally {
-      setIsEscalated(true);
-      setIsSending(false);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `sys-${Date.now()}`,
-          sender: 'system',
-          text: '🎧 Human Assistant Escalation Requested. A Live Agent is joining your chat session shortly...',
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-    }
-  };
+  const liveMessages: Message[] = (thread?.messages ?? []).map(message => ({
+    ...message,
+    sender: message.sender === 'customer' ? 'user' : message.sender,
+  }));
+  const statusLabel = thread ? {
+    QUEUED: 'Waiting for a live agent',
+    ACTIVE: 'Connected to a live agent',
+    RESOLVED: 'Conversation resolved',
+  }[thread.session.status] : isLoadingAgent ? 'Connecting...' : agentInfo.tenantId ? 'AI Assistant (Online)' : 'Unavailable';
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-3 sm:p-6 font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-3 sm:p-6 font-sans">
       <div className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col h-[680px]">
         {/* Widget Top Header */}
-        <div className="p-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between border-b border-indigo-900/50">
+        <div className="p-4 bg-white flex items-center justify-between border-b border-slate-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-cyan-300 shadow-md">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
               <Bot className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-sm font-black tracking-tight">{agentInfo.name}</h2>
-              <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+              <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {isEscalated ? 'Connected to Live Human Agent' : 'AI Assistant (Online)'}
+                <span role="status">{statusLabel}</span>
               </span>
             </div>
           </div>
 
-          {/* Request Human Assistant Button */}
-          <button
-            onClick={handleRequestHuman}
-            disabled={isEscalated || isSending}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md ${
-              isEscalated
-                ? 'bg-emerald-600 text-white opacity-90 cursor-default'
-                : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white'
-            }`}
-          >
-            <Headset className="w-3.5 h-3.5" />
-            <span>{isEscalated ? 'Human Agent Requested' : 'Request Human Assistant'}</span>
-          </button>
+          {!thread && (
+            <button
+              type="button"
+              onClick={() => void sendToAgent('I would like to speak to a live agent.', false)}
+              disabled={isSending || isLoadingAgent || !agentInfo.tenantId}
+              className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50"
+            >
+              <Headset className="w-3.5 h-3.5" />
+              Request Human Assistant
+            </button>
+          )}
         </div>
 
         {/* Chat Messages Body */}
-        <div className="flex-1 p-4 bg-slate-50 overflow-y-auto space-y-3">
-          {messages.map((m) => (
+        <div className="flex-1 p-4 bg-slate-50 overflow-y-auto space-y-3" aria-live="polite">
+          {[...messages, ...liveMessages].map((m) => (
             <div
               key={m.id}
               className={`flex ${
@@ -283,59 +233,19 @@ export default function HostedChatWidget() {
                       : 'bg-white text-slate-800 border border-slate-200 rounded-bl-none'
                   }`}
                 >
-                  <p className="leading-relaxed">{m.text}</p>
+                  <p className="whitespace-pre-line leading-relaxed break-words">
+                    {m.sender === 'agent' && <strong>Live agent: </strong>}{m.text}
+                  </p>
 
-                  {/* Dynamic Form Rendering */}
-                  {m.form && (
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-indigo-200 space-y-3 text-slate-900">
-                      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-                        <FileText className="w-4 h-4 text-indigo-600" />
-                        <span className="font-bold text-xs">{m.form.title}</span>
-                      </div>
-
-                      <form onSubmit={(e) => handleFormSubmit(e, m.form!.formId)} className="space-y-2.5">
-                        {m.form.fields.map((f) => (
-                          <div key={f.id}>
-                            <label className="block text-[10px] font-bold text-slate-700 uppercase mb-1">
-                              {f.label} {f.required && <span className="text-red-500">*</span>}
-                            </label>
-                            {f.type === 'select' ? (
-                              <select
-                                onChange={(e) => setFormValues({ ...formValues, [f.id]: e.target.value })}
-                                className="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900"
-                                required={f.required}
-                              >
-                                <option value="">Select option...</option>
-                                {f.options?.map((opt) => (
-                                  <option key={opt} value={opt}>
-                                    {opt}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : (
-                              <input
-                                type={f.type}
-                                onChange={(e) => setFormValues({ ...formValues, [f.id]: e.target.value })}
-                                className="w-full p-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400"
-                                required={f.required}
-                              />
-                            )}
-                          </div>
-                        ))}
-
-                        <button
-                          type="submit"
-                          className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-xs"
-                        >
-                          Submit Form (`POST /forms/submit`)
-                        </button>
-                      </form>
-                    </div>
+                  {!thread && m.source && <AnswerSource source={m.source} />}
+                  {!thread && m.form && (
+                    <AgentChatForm form={m.form} target={{ company: companySlug, agent: agentSlug }}
+                      disabled={isSending} onBusyChange={setIsSending} />
                   )}
 
                   <span
                     className={`text-[9px] block text-right ${
-                      m.sender === 'user' ? 'text-indigo-200' : 'text-slate-400'
+                      m.sender === 'user' ? 'text-indigo-100' : 'text-slate-400'
                     }`}
                   >
                     {m.timestamp}
@@ -345,6 +255,7 @@ export default function HostedChatWidget() {
             </div>
           ))}
 
+          {!thread && <ToolShortcuts tools={agentInfo.connectedTools} disabled={isSending} onSelect={handleSendQuery} />}
           {isSending && (
             <div className="flex items-center gap-2 text-slate-500 text-xs p-2">
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
@@ -355,19 +266,25 @@ export default function HostedChatWidget() {
           <div ref={messagesEndRef} />
         </div>
 
+        {(sendError || pollError) && (
+          <p role="alert" className="bg-rose-50 px-4 py-2 text-xs text-rose-800">{sendError || pollError}</p>
+        )}
+
         {/* Input Bar */}
-        <form onSubmit={handleSendQuery} className="p-3 bg-white border-t border-slate-200 flex gap-2">
+        <form onSubmit={event => { event.preventDefault(); void handleSendQuery(inputText); }} className="p-3 bg-white border-t border-slate-200 flex gap-2">
           <input
             type="text"
-            placeholder="Type your message or ask a question..."
+            placeholder={thread ? 'Message the live agent' : 'Type your message or ask a question...'}
+            disabled={isSending || !agentInfo.tenantId || resolved}
+            maxLength={4000}
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
           />
           <button
             type="submit"
-            disabled={isSending}
-            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md flex items-center gap-1 text-xs"
+            disabled={isSending || !agentInfo.tenantId || resolved || !inputText.trim()}
+            className="disabled:opacity-50 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md flex items-center gap-1 text-xs"
           >
             <span>Send</span>
             <Send className="w-3.5 h-3.5" />
