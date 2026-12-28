@@ -18,8 +18,11 @@ import {
   Sparkles,
   Headset,
   Command,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useAuthStore } from "../store/authStore";
+import { useTheme } from "../context/ThemeContext";
 import ChatBotWidget from "../components/ChatBotWidget";
 
 export default function AdminLayout() {
@@ -30,6 +33,7 @@ export default function AdminLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const { theme, toggleTheme } = useTheme();
   const searchContainerRef = React.useRef<HTMLDivElement>(null);
 
   const isAdminMode = location.pathname.startsWith("/admin");
@@ -352,11 +356,18 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-5 text-xs font-semibold">
-            <button className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-all cursor-pointer">
+            <button className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-all cursor-pointer dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700">
               <Bell size={16} />
             </button>
+            <button
+              onClick={toggleTheme}
+              className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-all cursor-pointer dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shadow-sm ring-2 ring-indigo-100">
+              <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shadow-sm ring-2 ring-indigo-100 dark:bg-indigo-900/30 dark:text-cyan-200 dark:ring-indigo-900/50">
                 {initials}
               </div>
               <div className="hidden sm:flex flex-col text-left">
