@@ -1,4 +1,3 @@
-import React from "react";
 import {
   BrowserRouter,
   Routes,
@@ -110,6 +109,7 @@ function App() {
         <Route path="/chat" element={<ChatBotPlayground />} />
         <Route path="/chatbot" element={<ChatBotPlayground />} />
         <Route path="/chat/:companySlug/:agentSlug" element={<HostedChatWidget />} />
+        <Route path="/live-agent/console/:consoleTenantId" element={<LiveAgentConsole />} />
 
         {/* Company Onboarding Setup Screens */}
         <Route path="/onboarding/plan" element={<CompanyOnboardingPlanPage />} />

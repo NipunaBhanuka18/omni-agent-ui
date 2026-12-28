@@ -3,6 +3,9 @@ import type { FormEvent } from 'react';
 import { AlertTriangle, Bot, Plus, RefreshCw, X } from 'lucide-react';
 import { ENV } from '@/config/env';
 import { useAuthStore } from '@/store/authStore';
+import { Link } from 'react-router-dom';
+import { toolLabels, useAgentTools, type AgentTool, type ConnectedTool } from '@/api/agentTools';
+import { ToolDialog, ToolEditor } from '@/pages/tools/ToolEditor';
 
 interface AgentRecord {
   agentId: string;
@@ -13,6 +16,7 @@ interface AgentRecord {
   status: string;
   deploymentStatus?: string;
   toolIds?: string[];
+  connectedTools?: ConnectedTool[];
   enabledSubAgents?: string[];
 }
 
@@ -43,6 +47,13 @@ export default function Agents() {
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
   const [copyMessage, setCopyMessage] = useState('');
+  const client = useAgentTools();
+  const [editing, setEditing] = useState<AgentRecord | null>(null);
+  const [tools, setTools] = useState<AgentTool[]>([]);
+  const [toolIds, setToolIds] = useState<string[]>([]);
+  const [addingTool, setAddingTool] = useState(false);
+  const [toolsError, setToolsError] = useState('');
+  const [loadingTools, setLoadingTools] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [loadedIdentity, setLoadedIdentity] = useState<{ tenantId: string; token: string | null } | null>(null);
   const identityRef = useRef({ tenantId, token });
@@ -90,12 +101,54 @@ export default function Agents() {
   useEffect(() => {
     const controller = new AbortController();
     setShowCreate(false);
+    setEditing(null);
+    setAddingTool(false);
+    setToolIds([]);
+    setTools([]);
+    setCopyMessage('');
     setForm(initialForm);
     setFormError('');
     setSaving(false);
     void loadAgents(controller.signal);
     return () => controller.abort();
   }, [loadAgents]);
+
+  useEffect(() => {
+    if ((!showCreate && !editing) || !client) return;
+    const controller = new AbortController();
+    setLoadingTools(true);
+    setToolsError('');
+    setTools([]);
+    setToolIds([]);
+    client.list(controller.signal).then(items => {
+      if (controller.signal.aborted) return;
+      setTools(items);
+      setToolIds(items.filter(tool => editing?.toolIds?.includes(tool.toolId)).map(tool => tool.toolId));
+    }).catch(err => {
+      if (!controller.signal.aborted) setToolsError(errorMessage(err));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoadingTools(false);
+    });
+    return () => controller.abort();
+  }, [client, showCreate, editing]);
+
+  const saveConnections = async () => {
+    if (!client || !editing || saving || loadingTools || toolsError) return;
+    setSaving(true);
+    setFormError('');
+    const current = () => identityRef.current.tenantId === tenantId && identityRef.current.token === token;
+    try {
+      await client.assign(editing.agentId, toolIds, editing.toolIds || []);
+      if (!current()) return;
+      setEditing(null);
+      setCopyMessage('Connections saved for ' + editing.displayName + '.');
+      await loadAgents();
+    } catch (err) {
+      if (current()) setFormError(errorMessage(err));
+    } finally {
+      if (current()) setSaving(false);
+    }
+  };
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -114,7 +167,7 @@ export default function Agents() {
         method: 'POST',
         body: JSON.stringify({
           displayName: form.displayName.trim(), publicAgentKey, brandName: form.brandName.trim(),
-          modelId: form.modelId.trim(), knowledgeBaseRef: '', toolIds: [], enabledSubAgents: [],
+          modelId: form.modelId.trim(), knowledgeBaseRef: '', toolIds, enabledSubAgents: [],
           suggestedPrompts: form.suggestedPrompts.split(',').map((s) => s.trim()).filter(Boolean),
           welcomeMessage: form.welcomeMessage.trim(), systemPrompt: form.systemPrompt.trim(),
           ...(previewFaq.length ? { previewFaq } : {}),
@@ -141,6 +194,37 @@ export default function Agents() {
     }
   };
 
+  const available = tools.filter(tool => tool.type !== 'api' && tool.type !== 'mcp');
+  const picker = (
+    <fieldset disabled={saving || loadingTools} className="space-y-3 rounded-xl border border-slate-200 p-4 text-slate-900">
+      <legend className="px-1 text-sm font-bold">Tools &amp; forms</legend>
+      <p className="text-xs text-slate-600">The agent can use these until a customer requests a live agent.</p>
+      {loadingTools && <p role="status" className="text-sm">Loading tools...</p>}
+      {toolsError && <p role="alert" className="text-sm text-rose-700">{toolsError}</p>}
+      {!loadingTools && !toolsError && available.length === 0 &&
+        <p className="text-sm">Add a knowledge base, import a website, or create a customer form.</p>}
+      {available.map(tool => {
+        const selected = toolIds.includes(tool.toolId);
+        return (
+          <label key={tool.toolId} className="flex items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm">
+            <input type="checkbox" className="mt-1 accent-indigo-600" checked={selected}
+              disabled={!selected && (!tool.enabled || toolIds.length >= 25)}
+              onChange={() => setToolIds(previous => selected ? previous.filter(id => id !== tool.toolId) : [...previous, tool.toolId])} />
+            <span className="min-w-0 break-words">
+              <strong>{tool.displayName}</strong>
+              <span className="ml-2 text-xs text-indigo-700">{toolLabels[tool.type]}{!tool.enabled && ' (disabled)'}</span>
+              {tool.triggers.length > 0 && <span className="block text-xs text-slate-600">Try: {tool.triggers.join(', ')}</span>}
+            </span>
+          </label>
+        );
+      })}
+      <button type="button" onClick={() => setAddingTool(true)} disabled={!client || !!toolsError}
+        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50">
+        <Plus size={14} /> Add tool or form
+      </button>
+    </fieldset>
+  );
+
   return (
     <div className="space-y-6 font-sans">
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl border border-indigo-900/50">
@@ -154,6 +238,7 @@ export default function Agents() {
           {isCurrentResult && !loading && !error && <p className="text-xs text-slate-300">{agents.length} configured</p>}
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link to="/tools" className="rounded-xl border border-indigo-400 px-4 py-2 text-xs font-bold text-white">Manage tools &amp; forms</Link>
           <button type="button" onClick={() => void loadAgents()} disabled={loading} className="px-4 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-2">
             <RefreshCw className="w-4 h-4" /> Refresh
           </button>
@@ -200,9 +285,11 @@ export default function Agents() {
                 <p>Deployment: <strong>{agent.deploymentStatus || 'Unknown'}</strong></p>
                 <p>Brand: {agent.brandName || 'Not specified'}</p>
                 <p>Public key: {agent.publicAgentKey || 'Not specified'}</p>
-                <p>{agent.enabledSubAgents?.length ?? 0} configured specialists · {agent.toolIds?.length ?? 0} configured tools</p>
+                <p>{agent.connectedTools?.length ? 'Connected: ' + agent.connectedTools.map(tool => tool.displayName).join(', ') : 'No enabled tools or forms connected'}</p>
               </div>
               <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                <button type="button" onClick={() => { setFormError(''); setEditing(agent); }}
+                  className="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700">Connect tools &amp; forms</button>
                 <button type="button" disabled title="Changing publication status is unavailable in this interface." className="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold cursor-not-allowed">{agent.status?.toUpperCase() === 'PUBLISHED' ? 'Unpublish' : 'Publish'}</button>
                 <a href={`/agents/${encodeURIComponent(agent.agentId)}/preview`} target="_blank" rel="noopener noreferrer" className="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Open private preview</a>
                 <button type="button" onClick={() => void copyPreviewLink(agent.agentId)} className="px-3 py-2 rounded-xl border border-indigo-200 text-indigo-700 text-xs font-bold">Copy preview link</button>
@@ -216,7 +303,28 @@ export default function Agents() {
         </div>
       )}
 
-      {showCreate && (
+      {isCurrentResult && addingTool && client && (
+        <ToolEditor client={client} close={() => setAddingTool(false)} onSaved={tool => {
+          setTools(previous => [tool, ...previous]);
+          if (tool.enabled && toolIds.length < 25) setToolIds(previous => [...previous, tool.toolId]);
+          setAddingTool(false);
+        }} />
+      )}
+      {isCurrentResult && editing && (
+        <ToolDialog title={'Connect tools to ' + editing.displayName} busy={saving} close={() => setEditing(null)}>
+          <div className="space-y-4 overflow-y-auto p-5">
+            {editing.status !== 'DRAFT' && <p className="text-sm text-amber-800">Changes will apply to this agent's customer chat immediately.</p>}
+            {picker}
+            {formError && <p className="text-sm text-rose-700" role="alert">{formError}</p>}
+          </div>
+          <div className="flex justify-end gap-3 border-t border-slate-200 p-4 text-sm font-bold">
+            <button type="button" disabled={saving} onClick={() => setEditing(null)}>Cancel</button>
+            <button type="button" onClick={saveConnections} disabled={saving || loadingTools || !!toolsError || !client}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-white disabled:opacity-50">{saving ? 'Saving...' : 'Save connections'}</button>
+          </div>
+        </ToolDialog>
+      )}
+      {isCurrentResult && showCreate && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="create-agent-title" className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200">
@@ -247,7 +355,7 @@ export default function Agents() {
                 ))}
                 <button type="button" disabled={form.previewFaq.length >= 12} onClick={() => setForm({ ...form, previewFaq: [...form.previewFaq, { question: '', answer: '' }] })} className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50">Add question</button>
               </fieldset>
-              <p className="text-xs text-slate-600">Knowledge bases and tools cannot yet be configured reliably and are unavailable.</p>
+              {picker}
               <div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
                 <button type="button" disabled={saving} onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold">Cancel</button>
                 <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-50">{saving ? 'Saving...' : 'Save draft'}</button>
