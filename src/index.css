@@ -1,86 +1,101 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background-color: #060913;
-  color: #f8fafc;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
 @layer utilities {
   .bg-grid-pattern {
-    background-image: radial-gradient(circle at 1px 1px, rgba(99, 102, 241, 0.18) 1px, transparent 0);
-    background-size: 32px 32px;
+    background-image: radial-gradient(circle at 1px 1px, rgba(99, 102, 241, 0.12) 1px, transparent 0);
+    background-size: 28px 28px;
   }
   
   .glass-card {
-    background: rgba(13, 18, 36, 0.75);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgba(99, 102, 241, 0.2);
-    box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.5), 0 0 25px 0 rgba(99, 102, 241, 0.12);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.06), 0 0 15px 0 rgba(99, 102, 241, 0.04);
   }
 
   .glass-card-hover {
-    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .glass-card-hover:hover {
-    border-color: rgba(168, 85, 247, 0.45);
-    box-shadow: 0 20px 40px -10px rgba(99, 102, 241, 0.3), 0 0 30px 0 rgba(56, 189, 248, 0.15);
-    transform: translateY(-3px);
+    border-color: rgba(99, 102, 241, 0.4);
+    box-shadow: 0 20px 35px -10px rgba(99, 102, 241, 0.15), 0 0 20px 0 rgba(56, 189, 248, 0.08);
+    transform: translateY(-2px);
   }
 
-  /* Vibrant Multi-Stop Gradient Text Utility */
-  .gradient-text-hero {
-    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 35%, #c084fc 70%, #f472b6 100%);
+  /* 2-3 Color Mix Gradient Text Utilities */
+  .gradient-text-primary {
+    background: linear-gradient(135deg, #1e40af 0%, #6366f1 45%, #a855f7 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 
-  .gradient-text-cyan {
-    background: linear-gradient(135deg, #22d3ee 0%, #818cf8 100%);
+  .gradient-text-trinity {
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #db2777 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .gradient-text-cyan-indigo {
+    background: linear-gradient(135deg, #0284c7 0%, #4f46e5 50%, #9333ea 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .gradient-text-emerald-blue {
+    background: linear-gradient(135deg, #059669 0%, #2563eb 50%, #7c3aed 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 
   .gradient-text-fire {
-    background: linear-gradient(135deg, #f43f5e 0%, #fb923c 50%, #facc15 100%);
+    background: linear-gradient(135deg, #e11d48 0%, #ea580c 50%, #d97706 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 
-  /* Unified Dark Multi-Mesh Glowing Background */
+  /* Rich Soft Slate-Indigo Multi-Mesh Background */
   .bg-gradient-mesh {
-    background-color: #060913;
+    background-color: #f8fafc;
     background-image: 
-      radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.18) 0px, transparent 55%),
-      radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.2) 0px, transparent 55%),
-      radial-gradient(at 100% 100%, rgba(244, 114, 182, 0.15) 0px, transparent 55%),
-      radial-gradient(at 0% 100%, rgba(99, 102, 241, 0.18) 0px, transparent 55%),
-      radial-gradient(at 50% 50%, rgba(14, 165, 233, 0.08) 0px, transparent 65%);
+      radial-gradient(at 0% 0%, rgba(199, 210, 254, 0.5) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(224, 231, 255, 0.6) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(243, 232, 255, 0.5) 0px, transparent 50%),
+      radial-gradient(at 0% 100%, rgba(224, 242, 254, 0.6) 0px, transparent 50%),
+      radial-gradient(at 50% 50%, rgba(238, 242, 255, 0.4) 0px, transparent 60%);
   }
 
-  /* Dynamic Glowing Gradient Button */
+  /* Dynamic Glowing Button */
   .btn-gradient-glow {
-    background: linear-gradient(135deg, #38bdf8 0%, #6366f1 50%, #a855f7 100%);
-    color: #060913;
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #7c3aed 100%);
+    color: #ffffff;
     font-weight: 800;
-    box-shadow: 0 0 25px rgba(56, 189, 248, 0.35);
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
     transition: all 0.3s ease;
   }
 
   .btn-gradient-glow:hover {
-    background: linear-gradient(135deg, #7dd3fc 0%, #818cf8 50%, #c084fc 100%);
-    box-shadow: 0 0 35px rgba(168, 85, 247, 0.5);
-    transform: translateY(-2px) scale(1.02);
+    background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 50%, #6d28d9 100%);
+    box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
+    transform: translateY(-1px);
   }
 
   /* Hide scrollbars */
@@ -91,45 +106,4 @@ body {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-10px) rotate(0.5deg);
-  }
-}
-
-@keyframes pulseGlow {
-  0%, 100% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.95;
-    transform: scale(1.06);
-  }
-}
-
-@keyframes spinSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-float {
-  animation: float 4s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulseGlow 5s ease-in-out infinite;
-}
-
-.animate-spin-slow {
-  animation: spinSlow 20s linear infinite;
 }

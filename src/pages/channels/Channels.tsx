@@ -180,17 +180,17 @@ export default function Channels() {
         <div className="space-y-6">
           
           {/* Top Banner with Company Header Badge */}
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl shadow-xl border border-indigo-900/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="bg-white/95 backdrop-blur-xl text-slate-900 p-6 rounded-3xl shadow-sm border border-slate-200/90 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
               <button
                 onClick={() => setSelectedOrg(null)}
-                className="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1 mb-2 cursor-pointer"
+                className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1 mb-2 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Switch Organization</span>
               </button>
-              <h1 className="text-2xl font-black tracking-tight">Channel Configuration</h1>
-              <p className="text-xs text-slate-300 mt-0.5">Real-time infrastructure health and active channel gateways for {selectedOrg}.</p>
+              <h1 className="text-2xl font-black tracking-tight text-slate-900">Channel Configuration</h1>
+              <p className="text-xs text-slate-500 mt-0.5">Real-time infrastructure health and active channel gateways for {selectedOrg}.</p>
             </div>
 
             <div className="bg-white text-slate-900 p-3.5 rounded-2xl border border-slate-200 shadow-md flex items-center gap-3">

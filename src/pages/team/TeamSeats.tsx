@@ -165,16 +165,16 @@ export default function TeamSeats() {
       <ToastContainer toasts={toasts} removeToast={removeToast} />
 
       {/* Workspace Plan Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl border border-indigo-900/50 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white/95 backdrop-blur-xl text-slate-900 p-6 rounded-3xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-cyan-300 border border-indigo-400/30 text-[10px] font-black uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[10px] font-black uppercase tracking-wider">
               {workspace.plan}
             </span>
-            <span className="font-mono text-xs text-slate-400">ID: {workspace.tenantId}</span>
+            <span className="font-mono text-xs text-slate-500">ID: {workspace.tenantId}</span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight mt-1">{workspace.companyName}</h1>
-          <p className="text-xs text-slate-300 mt-0.5">
+          <h1 className="text-2xl font-black tracking-tight text-slate-900 mt-1">{workspace.companyName}</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
             Role-based workspace access is tenant-isolated with verified Cognito boundaries.
           </p>
         </div>
@@ -182,13 +182,13 @@ export default function TeamSeats() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setIsSeatRequestModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold text-xs transition-all cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs transition-all cursor-pointer"
           >
             Request Seats
           </button>
           <button
             onClick={() => setIsInviteModalOpen(true)}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Invite Member</span>

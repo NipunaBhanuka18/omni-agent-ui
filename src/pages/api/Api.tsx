@@ -109,17 +109,17 @@ export default function Api() {
         <div className="space-y-6">
           
           {/* Top Banner with Company Header Badge */}
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl shadow-xl border border-indigo-900/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="bg-white/95 backdrop-blur-xl text-slate-900 p-6 rounded-3xl shadow-sm border border-slate-200/90 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
               <button
                 onClick={() => setSelectedOrg(null)}
-                className="text-xs font-bold text-cyan-400 hover:underline flex items-center gap-1 mb-2"
+                className="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1 mb-2 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Switch Organization</span>
               </button>
-              <h1 className="text-2xl font-black tracking-tight">API Overview</h1>
-              <p className="text-xs text-slate-300 mt-0.5">Real-time infrastructure health and user growth metrics for SLT Global.</p>
+              <h1 className="text-2xl font-black tracking-tight text-slate-900">API Overview</h1>
+              <p className="text-xs text-slate-500 mt-0.5">Real-time infrastructure health and user growth metrics for SLT Global.</p>
             </div>
 
             {/* Selected Organization Header Badge */}
