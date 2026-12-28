@@ -43,7 +43,6 @@ export default function Login() {
     const emailLower = formData.email.trim().toLowerCase();
     const isDialog = emailLower.includes('dialog');
 
-    // Security check: Check if this company / tenant workspace was deleted by Super Admin
     const deletedRaw = typeof window !== 'undefined' ? localStorage.getItem('omni_deleted_companies') : null;
     let deletedSet: Set<string> = new Set();
     if (deletedRaw) {
@@ -77,15 +76,8 @@ export default function Login() {
           setErrors({ email: postErr.message || 'Could not sign in to the live console.' });
           return;
         }
-        // If the backend returned an explicit error (e.g. 401 Unauthorized / deleted workspace), display it
         if (postErr?.message && !postErr.message.toLowerCase().includes('failed to fetch') && !postErr.message.toLowerCase().includes('network')) {
           setErrors({ email: postErr.message || 'Invalid credentials or workspace has been deactivated.' });
-          return;
-        }
-
-        // Fallback local authentication ONLY for non-deleted active companies in offline dev testing
-        if (isDeleted) {
-          setErrors({ email: 'This company workspace has been deleted by the Super Admin. Access is revoked.' });
           return;
         }
 
@@ -137,89 +129,81 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-between p-4 sm:p-6 md:p-10 font-sans relative overflow-hidden">
-      
-      {/* Dynamic Background Glows */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-cyan-600/20 rounded-full blur-3xl" />
-      </div>
-
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-between p-4 sm:p-6 md:p-10 font-sans relative">
       {/* Top Navbar Header */}
-      <header className="relative z-10 max-w-7xl mx-auto w-full flex items-center justify-between py-2 px-4">
-        <Link to="/" className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 p-0.5 shadow-md">
-            <div className="w-full h-full bg-slate-900 rounded-[10px] flex items-center justify-center">
-              <Bot className="w-5 h-5 text-cyan-400" />
+      <header className="relative z-10 max-w-7xl mx-auto w-full flex items-center justify-between py-3 px-4">
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-9 h-9 bg-indigo-600 rounded-xl p-0.5 shadow-sm shadow-indigo-500/20">
+            <div className="w-full h-full bg-white rounded-lg flex items-center justify-center">
+              <Bot className="w-5 h-5 text-white" />
             </div>
           </div>
-          <span className="text-xl font-black text-white">OmniAI</span>
+          <span className="text-xl font-black text-slate-900 tracking-tight">Omni<span className="text-indigo-600">AI</span></span>
         </Link>
 
-        <div className="flex items-center gap-4 text-xs font-semibold text-slate-300">
-          <Link to="/" className="hover:text-white transition-colors">Home</Link>
-          <Link to="/terms" className="hover:text-white transition-colors">Terms & Conditions</Link>
-          <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
-          <Link to="/about" className="hover:text-white transition-colors">About</Link>
-          <Link to="/pricing" className="hover:text-white transition-colors">Pricing</Link>
-          <Link to="/contact" className="hover:text-white transition-colors">Contact</Link>
+        <div className="flex items-center gap-3 text-xs font-semibold text-slate-600">
+          <Link to="/" className="hover:text-indigo-600 transition-colors">Home</Link>
+          <Link to="/terms" className="hover:text-indigo-600 transition-colors">Terms & Conditions</Link>
+          <Link to="/privacy" className="hover:text-indigo-600 transition-colors">Privacy</Link>
+          <Link to="/about" className="hover:text-indigo-600 transition-colors">About</Link>
+          <Link to="/pricing" className="hover:text-indigo-600 transition-colors">Pricing</Link>
+          <Link to="/contact" className="hover:text-indigo-600 transition-colors">Contact</Link>
         </div>
       </header>
 
       {/* Main Container Card */}
-      <div className="relative z-10 max-w-5xl w-full mx-auto my-auto bg-slate-900/80 backdrop-blur-2xl rounded-3xl border border-indigo-900/50 shadow-2xl shadow-indigo-950/80 overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[580px]">
-        
-        {/* Left Side Visual Promo Section (Matching Figma) */}
-        <div className="md:col-span-5 bg-gradient-to-b from-indigo-950/90 via-slate-950 to-indigo-950 p-8 flex flex-col justify-between border-r border-indigo-900/40 relative">
-          
-          <div className="flex flex-col items-center text-center space-y-4 pt-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-cyan-400 p-1 shadow-lg shadow-indigo-500/30">
-              <div className="w-full h-full bg-slate-900 rounded-[14px] flex items-center justify-center">
-                <Bot className="w-8 h-8 text-cyan-400" />
+      <div className="relative z-10 max-w-5xl w-full mx-auto my-auto bg-white rounded-2xl border border-slate-200 shadow-lg grid grid-cols-1 md:grid-cols-12 min-h-[560px] overflow-hidden">
+
+        {/* Left Side Visual Section */}
+        <div className="md:col-span-5 bg-indigo-600 p-8 flex flex-col justify-between border-r border-indigo-700/30 relative">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative z-10 flex flex-col items-center text-center space-y-4 pt-4">
+            <div className="w-14 h-14 rounded-2xl bg-white/20 p-[3px] backdrop-blur-md">
+              <div className="w-full h-full bg-indigo-700 rounded-xl flex items-center justify-center">
+                <Bot className="w-8 h-8 text-white" />
               </div>
             </div>
 
             <div>
               <h2 className="text-xl font-extrabold text-white tracking-tight">Empower Your Workspace</h2>
-              <p className="text-xs text-indigo-300 font-semibold mt-1">
+              <p className="text-[11px] text-indigo-200 font-semibold mt-1">
                 SLT Digital Lab Omni Channel AI Platform
               </p>
             </div>
           </div>
 
-          {/* 3 Interactive Feature Pills matching Figma left side list */}
-          <div className="space-y-3 my-6">
-            <div className="bg-indigo-900/40 border border-indigo-700/50 p-3.5 rounded-2xl flex items-center gap-3">
-              <Building2 className="w-5 h-5 text-cyan-400 shrink-0" />
+          <div className="relative z-10 space-y-3 my-6">
+            <div className="bg-white/10 border border-white/20 p-3.5 rounded-xl flex items-center gap-3">
+              <Building2 className="w-5 h-5 text-cyan-300 shrink-0" />
               <div>
                 <h4 className="text-xs font-bold text-white">Own Workspace</h4>
-                <p className="text-[11px] text-slate-300">Manage your own organization workspace, add customers, and manage users.</p>
+                <p className="text-[11px] text-indigo-100">Manage your own organization workspace, add customers, and manage users.</p>
               </div>
             </div>
 
-            <div className="bg-indigo-900/40 border border-indigo-700/50 p-3.5 rounded-2xl flex items-center gap-3">
-              <Layers className="w-5 h-5 text-purple-400 shrink-0" />
+            <div className="bg-white/10 border border-white/20 p-3.5 rounded-xl flex items-center gap-3">
+              <Layers className="w-5 h-5 text-purple-300 shrink-0" />
               <div>
                 <h4 className="text-xs font-bold text-white">Omni Channels</h4>
-                <p className="text-[11px] text-slate-300">Connect with customers through WhatsApp, Messenger, Email, and Web channels.</p>
+                <p className="text-[11px] text-indigo-100">Connect with customers through WhatsApp, Messenger, Email, and Web channels.</p>
               </div>
             </div>
 
-            <div className="bg-indigo-900/40 border border-indigo-700/50 p-3.5 rounded-2xl flex items-center gap-3">
-              <Cpu className="w-5 h-5 text-emerald-400 shrink-0" />
+            <div className="bg-white/10 border border-white/20 p-3.5 rounded-xl flex items-center gap-3">
+              <Cpu className="w-5 h-5 text-emerald-300 shrink-0" />
               <div>
                 <h4 className="text-xs font-bold text-white">AI Agent Support</h4>
-                <p className="text-[11px] text-slate-300">Deploy your own AI Agent to connect with customers through Omni Channels.</p>
+                <p className="text-[11px] text-indigo-100">Deploy your own AI Agent to connect with customers through Omni Channels.</p>
               </div>
             </div>
           </div>
 
-          <div className="text-center text-[11px] text-slate-400">
+          <div className="relative z-10 text-center text-[11px] text-indigo-200">
             Powered by SLT Digital Lab Omni Platform
           </div>
         </div>
 
-        {/* Right Side Form Section (Matching Figma Login Page) */}
+        {/* Right Side Form Section */}
         <div className="md:col-span-7 bg-white p-8 sm:p-10 flex flex-col justify-between">
           <div>
             <div className="mb-6">
@@ -259,7 +243,7 @@ export default function Login() {
                   size="lg"
                   fullWidth
                   isLoading={isLoading}
-                  className="rounded-xl py-3 font-bold text-xs bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-500/20"
+                  className="rounded-xl py-3 font-bold text-xs bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-500/20"
                 >
                   SIGN IN
                 </Button>
@@ -274,10 +258,10 @@ export default function Login() {
               </span>
             </div>
 
-            {/* Super Admin Login Action Button (Matching Figma) */}
+            {/* Super Admin Login Action Button */}
             <Link
               to="/login-admin"
-              className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs text-center flex items-center justify-center gap-2 shadow-md transition-all"
+              className="w-full py-3 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs text-center flex items-center justify-center gap-2 shadow-sm transition-all"
             >
               <Shield className="w-4 h-4 text-cyan-400" />
               <span>SUPER ADMIN LOGIN</span>
@@ -299,7 +283,7 @@ export default function Login() {
 
       </div>
 
-      <footer className="relative z-10 text-center text-xs text-slate-500 pt-4">
+      <footer className="relative z-10 text-center text-xs text-slate-400 pt-4">
         © 2026 OmniAI Corp. All rights reserved.
       </footer>
     </div>

@@ -225,43 +225,47 @@ export default function AgentPreview() {
   ])].filter(Boolean);
 
   return (
-    <main className="min-h-screen bg-slate-950 p-4 sm:p-8 text-slate-900">
-      <div className="mx-auto max-w-2xl rounded-3xl bg-white shadow-xl overflow-hidden">
-        <header className="bg-indigo-950 p-6 text-white">
-          <Link to="/agents" className="text-sm text-indigo-200 underline">Back to AI Agents</Link>
-          <h1 className="mt-3 text-xl font-bold">{visibleAgent?.displayName || 'Agent preview'}</h1>
-          <p className="mt-1 text-sm text-indigo-200">Private company administrator preview{visibleAgent?.status ? ` · ${visibleAgent.status}` : ''}</p>
+    <main className="min-h-screen bg-slate-50 p-4 sm:p-8 text-slate-900">
+      <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 shadow-lg overflow-hidden flex flex-col">
+        <header className="bg-white p-6 border-b border-slate-100">
+          <Link to="/agents" className="text-sm text-indigo-600 underline hover:text-indigo-800">Back to AI Agents</Link>
+          <h1 className="mt-3 text-xl font-black text-slate-900 tracking-tight">{visibleAgent?.displayName || 'Agent preview'}</h1>
+          <p className="mt-1 text-sm text-slate-500">Private company administrator preview{visibleAgent?.status ? ` · ${visibleAgent.status}` : ''}</p>
         </header>
-        <div className="p-6 space-y-4">
-          {(loading || !isCurrentLoad) && <p role="status" className="text-sm text-slate-600">Loading agent...</p>}
+        <div className="p-6 space-y-4 flex-1 overflow-y-auto">
+          {(loading || !isCurrentLoad) && <p role="status" className="text-sm text-slate-500 font-medium">Loading agent...</p>}
           {isCurrentLoad && (error || syncError) && (
-            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+            <div role="alert" className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-700 flex items-start gap-2">
+              <span className="mt-0.5 shrink-0">!</span>
               <p>{error || syncError}</p>
             </div>
           )}
           {visibleAgent && <>
-            {!threadId && <p className="text-sm text-slate-600">
+            {!threadId && <p className="text-sm text-slate-500 italic">
               {mode === 'guided'
                 ? 'Guided preview uses saved answers, connected tools and built-in support replies. No paid service is called.'
                 : 'An on-device model and connected tools answer your questions. No cloud AI service is called.'}
             </p>}
-            {visibleAgent.welcomeMessage && <p className="rounded-xl bg-slate-100 p-3 text-sm"><strong>Configured welcome message:</strong> {visibleAgent.welcomeMessage}</p>}
+            {visibleAgent.welcomeMessage && <p className="rounded-lg bg-indigo-50 p-3 text-sm border border-indigo-100"><strong>Configured welcome message:</strong> {visibleAgent.welcomeMessage}</p>}
             {!threadId && <ToolShortcuts tools={visibleAgent.connectedTools} disabled={sending} onSelect={send} />}
             {!threadId && <div className="flex flex-wrap gap-2" aria-label="Try a test message">
               {prompts.map((prompt) => <button key={prompt} type="button" disabled={sending} onClick={() => void send(prompt)}
-                className="break-words rounded-full border border-indigo-200 px-3 py-1.5 text-left text-sm text-indigo-800 hover:bg-indigo-50 disabled:opacity-50">{prompt}</button>)}
+                className="break-words rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-left text-sm text-slate-700 font-medium hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 disabled:opacity-50 transition-all">{prompt}</button>)}
             </div>}
-            {threadId && !thread && !syncError && <p role="status">Loading live conversation...</p>}
-            {thread && !missingThread && <div role="status" className="rounded-xl bg-indigo-50 p-3 text-sm">
+            {threadId && !thread && !syncError && <p role="status" className="text-sm text-slate-500 italic">Loading live conversation...</p>}
+            {thread && !missingThread && <div role="status" className="rounded-lg bg-indigo-50 p-3 text-sm border border-indigo-100">
               <strong>{thread.session.status === 'QUEUED' ? 'Waiting for a live agent.' : thread.session.status === 'ACTIVE' ? 'Connected to a live agent.' : 'This conversation has been resolved.'}</strong>
-              {' '}<Link to={legacy ? '/live-agent' : consolePath(tenantId)} target="_blank" rel="noopener noreferrer" className="underline">Open Live Agent Console</Link>
+              {' '}<Link to={legacy ? '/live-agent' : consolePath(tenantId)} target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline">Open Live Agent Console</Link>
               {legacy && ' (this browser only)'}
             </div>}
             <div className="space-y-3" aria-live="polite">
               {messages.map((message, index) => (
-                <div key={index} className={`rounded-xl p-3 text-sm ${message.role === 'user' ? 'bg-indigo-100' : 'bg-slate-100'}`}>
+                <div key={index} className={`rounded-lg p-3 text-sm ${message.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-100'}`}>
                   <p className="whitespace-pre-line break-words">
-                    <strong>{message.role === 'user' ? 'You' : `${visibleAgent.displayName} (${message.mode === 'guided' ? 'guided' : 'local AI'})`}:</strong> {message.text}
+                    <strong className={message.role === 'user' ? 'text-indigo-100' : 'text-slate-900'}>
+                      {message.role === 'user' ? 'You' : `${visibleAgent.displayName} (${message.mode === 'guided' ? 'guided' : 'local AI'})`}:
+                    </strong>{' '}
+                    {message.text}
                   </p>
                   {message.role === 'assistant' && !threadId && message.source && <AnswerSource source={message.source} />}
                   {message.role === 'assistant' && !threadId && token && message.form && (
@@ -269,9 +273,9 @@ export default function AgentPreview() {
                   )}
                 </div>
               ))}
-              {thread?.messages.map((entry) => <p key={entry.id} className="whitespace-pre-line rounded-xl bg-slate-100 p-3 text-sm"><strong>{entry.sender === 'customer' ? 'You' : entry.sender === 'agent' ? 'Live agent' : 'Assistant'}:</strong> {entry.text}</p>)}
+              {thread?.messages.map((entry) => <p key={entry.id} className="whitespace-pre-line rounded-lg bg-white p-3 text-sm border border-slate-100"><strong>{entry.sender === 'customer' ? 'You' : entry.sender === 'agent' ? 'Live agent' : 'Assistant'}:</strong> {entry.text}</p>)}
             </div>
-            {resolved || missingThread ? <button type="button" className="text-indigo-700 underline" onClick={() => {
+            {resolved || missingThread ? <button type="button" className="text-indigo-600 underline font-medium hover:text-indigo-800" onClick={() => {
               sessionStorage.removeItem(threadKey);
               pending.current = null;
               setThreadId('');
@@ -281,10 +285,13 @@ export default function AgentPreview() {
               setMessages([]); setInput(''); setError('');
             }}>Start a new preview chat</button> : (!threadId || thread) && <form onSubmit={submit} className="flex gap-2">
               <label className="sr-only" htmlFor="preview-message">Message</label>
-              <input id="preview-message" disabled={sending} maxLength={4000} value={input} onChange={(event) => setInput(event.target.value)} placeholder={thread ? 'Message the live agent' : 'Type a test message'} className="min-w-0 flex-1 rounded-xl border border-slate-300 p-3 text-sm" />
-              <button disabled={sending || !input.trim()} className="rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white disabled:opacity-50">{sending ? 'Sending...' : 'Send'}</button>
+              <input id="preview-message" disabled={sending} maxLength={4000} value={input} onChange={(event) => setInput(event.target.value)} placeholder={thread ? 'Message the live agent' : 'Type a test message'} className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 transition-all placeholder:text-slate-400" />
+              <button disabled={sending || !input.trim()} className="rounded-lg bg-indigo-600 px-4 text-sm font-bold text-white disabled:opacity-50 hover:bg-indigo-700 transition-all">{sending ? 'Sending...' : 'Send'}</button>
             </form>}
           </>}
+        </div>
+        <div className="border-t border-slate-100 bg-white p-3 text-xs text-center text-slate-400">
+          OmniAI Platform — Company Preview Mode
         </div>
       </div>
     </main>

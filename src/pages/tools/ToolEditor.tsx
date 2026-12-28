@@ -30,7 +30,7 @@ export function ToolDialog({ title, busy, close, children }: DialogProps) {
     <dialog ref={ref} aria-labelledby={titleId} onCancel={event => {
       event.preventDefault();
       if (!busy) close();
-    }} className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl [color-scheme:light] backdrop:bg-slate-950/60 open:flex">
+    }} className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl [color-scheme:light] open:flex">
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
         <h2 id={titleId} className="break-words text-lg font-bold">{title}</h2>
         <button type="button" aria-label="Close" disabled={busy} onClick={close} className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"><X size={19} /></button>

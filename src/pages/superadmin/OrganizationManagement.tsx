@@ -217,7 +217,7 @@ export default function OrganizationManagement() {
         <button
           onClick={() => setActiveTab('tech')}
           className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${
-            activeTab === 'tech' ? 'bg-indigo-950 text-white shadow-md' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+            activeTab === 'tech' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
           }`}
         >
           Technology
@@ -278,7 +278,7 @@ export default function OrganizationManagement() {
 
               <button
                 onClick={() => setViewMode('active')}
-                className="px-4 py-1.5 rounded-xl bg-purple-900 text-white font-bold text-xs shadow-xs"
+                className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm"
               >
                 See all
               </button>
@@ -314,7 +314,7 @@ export default function OrganizationManagement() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="bg-purple-100/60 text-purple-950 font-bold uppercase tracking-wider">
+                  <tr className="bg-indigo-50 text-indigo-600 font-bold uppercase tracking-wider">
                     <th className="py-3 px-4 rounded-l-xl">Company Identity</th>
                     <th className="py-3 px-4">Admin Name</th>
                     <th className="py-3 px-4">Status</th>
@@ -326,7 +326,7 @@ export default function OrganizationManagement() {
                   {currentCompanies.map((comp) => (
                     <tr key={comp.id} className="hover:bg-slate-50">
                       <td className="py-4 px-4 font-bold text-slate-900 flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0">
                           {comp.name.charAt(0)}
                         </div>
                         <div>
@@ -379,7 +379,7 @@ export default function OrganizationManagement() {
                         <span className="text-xs font-bold text-slate-400 block">No Companies Registered Yet</span>
                         <button
                           onClick={() => navigate('/register')}
-                          className="px-4 py-2 rounded-xl bg-purple-900 hover:bg-purple-800 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer"
                         >
                           + Add Company
                         </button>
@@ -449,7 +449,7 @@ export default function OrganizationManagement() {
             <div className="lg:col-span-6 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-6">
               
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-black text-xl flex items-center justify-center shadow-lg">
+                <div className="w-16 h-16 rounded-3xl bg-indigo-600 text-white font-black text-xl flex items-center justify-center shadow-lg">
                   {selectedOrg.name.charAt(0)}
                 </div>
                 <div>
@@ -495,13 +495,13 @@ export default function OrganizationManagement() {
               <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100">
                 <button
                   onClick={() => addToast('Session Terminated for Admin User!', 'info')}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-md cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm cursor-pointer"
                 >
                   Session Terminate This User
                 </button>
                 <button
                   onClick={() => addToast('Changes Updated Successfully!', 'success')}
-                  className="px-6 py-2.5 rounded-xl bg-purple-900 hover:bg-purple-950 text-white font-bold text-xs shadow-md cursor-pointer"
+                  className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm cursor-pointer"
                 >
                   Update Changes
                 </button>
@@ -516,7 +516,7 @@ export default function OrganizationManagement() {
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900">ACCOUNT METADATA</h3>
                   <div className="flex items-center gap-2">
-                    <button className="px-3 py-1 rounded-xl bg-indigo-950 text-white text-[10px] font-bold">Deactivate User</button>
+                    <button className="px-3 py-1 rounded-xl bg-indigo-600 text-white text-[10px] font-bold hover:bg-indigo-700">Deactivate User</button>
                     <button className="px-3 py-1 rounded-xl border border-slate-300 text-slate-700 text-[10px] font-bold">Reset Access</button>
                     <button className="px-3 py-1 rounded-xl border border-red-300 text-red-600 text-[10px] font-bold">Remove User</button>
                   </div>
@@ -544,7 +544,7 @@ export default function OrganizationManagement() {
                       <span className="font-bold text-slate-900 block">Profile Settings</span>
                       <span className="text-[9px] text-slate-400">Create and delete system folders</span>
                     </div>
-                    <input type="checkbox" defaultChecked className="rounded text-purple-600" />
+                    <input type="checkbox" defaultChecked className="rounded text-indigo-600" />
                   </div>
 
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
@@ -552,7 +552,7 @@ export default function OrganizationManagement() {
                       <span className="font-bold text-slate-900 block">View Analytics</span>
                       <span className="text-[9px] text-slate-400">Access usage data dashboards</span>
                     </div>
-                    <input type="checkbox" defaultChecked className="rounded text-purple-600" />
+                    <input type="checkbox" defaultChecked className="rounded text-indigo-600" />
                   </div>
 
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
@@ -560,7 +560,7 @@ export default function OrganizationManagement() {
                       <span className="font-bold text-slate-900 block">Configure Omni Channel</span>
                       <span className="text-[9px] text-slate-400">Edit routing and load balancing</span>
                     </div>
-                    <input type="checkbox" defaultChecked className="rounded text-purple-600" />
+                    <input type="checkbox" defaultChecked className="rounded text-indigo-600" />
                   </div>
 
                   <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
@@ -568,7 +568,7 @@ export default function OrganizationManagement() {
                       <span className="font-bold text-slate-900 block">User Deletion</span>
                       <span className="text-[9px] text-slate-400">Capability to remove other admins</span>
                     </div>
-                    <input type="checkbox" defaultChecked className="rounded text-purple-600" />
+                    <input type="checkbox" defaultChecked className="rounded text-indigo-600" />
                   </div>
                 </div>
               </div>
@@ -623,7 +623,7 @@ export default function OrganizationManagement() {
 
       {/* Delete Confirmation Modal (Matching Image 4 Top) */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-slate-400/30 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-8 max-w-sm w-full border border-slate-200 shadow-2xl text-center space-y-4">
             <div className="w-16 h-16 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center">
               <Trash2 className="w-8 h-8" />

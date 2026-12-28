@@ -197,12 +197,12 @@ export default function Agents() {
   const available = tools.filter(tool => tool.type !== 'api' && tool.type !== 'mcp');
   const picker = (
     <fieldset disabled={saving || loadingTools} className="space-y-3 rounded-xl border border-slate-200 p-4 text-slate-900">
-      <legend className="px-1 text-sm font-bold">Tools &amp; forms</legend>
-      <p className="text-xs text-slate-600">The agent can use these until a customer requests a live agent.</p>
-      {loadingTools && <p role="status" className="text-sm">Loading tools...</p>}
-      {toolsError && <p role="alert" className="text-sm text-rose-700">{toolsError}</p>}
+      <legend className="px-1 text-sm font-bold text-slate-700">Tools &amp; forms</legend>
+      <p className="text-xs text-slate-500">The agent can use these until a customer requests a live agent.</p>
+      {loadingTools && <p role="status" className="text-sm text-slate-500 italic">Loading tools...</p>}
+      {toolsError && <p role="alert" className="rounded-lg p-2 bg-red-50 border border-red-100 text-sm text-red-700">{toolsError}</p>}
       {!loadingTools && !toolsError && available.length === 0 &&
-        <p className="text-sm">Add a knowledge base, import a website, or create a customer form.</p>}
+        <p className="text-sm text-slate-500">Add a knowledge base, import a website, or create a customer form.</p>}
       {available.map(tool => {
         const selected = toolIds.includes(tool.toolId);
         return (
@@ -211,15 +211,15 @@ export default function Agents() {
               disabled={!selected && (!tool.enabled || toolIds.length >= 25)}
               onChange={() => setToolIds(previous => selected ? previous.filter(id => id !== tool.toolId) : [...previous, tool.toolId])} />
             <span className="min-w-0 break-words">
-              <strong>{tool.displayName}</strong>
-              <span className="ml-2 text-xs text-indigo-700">{toolLabels[tool.type]}{!tool.enabled && ' (disabled)'}</span>
-              {tool.triggers.length > 0 && <span className="block text-xs text-slate-600">Try: {tool.triggers.join(', ')}</span>}
+              <strong className="text-slate-900">{tool.displayName}</strong>
+              <span className="ml-2 text-xs text-indigo-600">{toolLabels[tool.type]}{!tool.enabled && ' (disabled)'}</span>
+              {tool.triggers.length > 0 && <span className="block text-xs text-slate-500">Try: {tool.triggers.join(', ')}</span>}
             </span>
           </label>
         );
       })}
       <button type="button" onClick={() => setAddingTool(true)} disabled={!client || !!toolsError}
-        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50">
+        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50 hover:bg-indigo-50">
         <Plus size={14} /> Add tool or form
       </button>
     </fieldset>
@@ -227,75 +227,82 @@ export default function Agents() {
 
   return (
     <div className="space-y-6 font-sans">
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-6 rounded-3xl border border-indigo-900/50">
-        <h1 className="text-2xl font-black">AI Agents</h1>
-        <p className="text-sm text-slate-300 mt-1">Agent configurations for {companyName}</p>
+      {/* Header Banner */}
+      <div className="bg-white border border-slate-200 p-6 rounded-xl shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">AI Agents</h1>
+          <p className="text-xs text-slate-500 mt-1">Agent configurations for {companyName}</p>
+        </div>
+        <span className="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+          {agents.length} configured
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-black text-white">AI Agent Fleet</h2>
-          {isCurrentResult && !loading && !error && <p className="text-xs text-slate-300">{agents.length} configured</p>}
+          <h2 className="text-lg font-black text-slate-900">AI Agent Fleet</h2>
+          {isCurrentResult && !loading && !error && <p className="text-xs text-slate-500">{agents.length} configured</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/tools" className="rounded-xl border border-indigo-400 px-4 py-2 text-xs font-bold text-white">Manage tools &amp; forms</Link>
-          <button type="button" onClick={() => void loadAgents()} disabled={loading} className="px-4 py-2 rounded-xl bg-slate-700 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-2">
+          <Link to="/tools" className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50 transition-all">Manage tools &amp; forms</Link>
+          <button type="button" onClick={() => void loadAgents()} disabled={loading} className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-bold disabled:opacity-50 flex items-center gap-2 hover:bg-slate-50 transition-all">
             <RefreshCw className="w-4 h-4" /> Refresh
           </button>
-          <button type="button" onClick={() => { setFormError(''); setForm(initialForm); setShowCreate(true); }} disabled={!tenantId || !isCurrentResult || loading || !!error} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-2">
+          <button type="button" onClick={() => { setFormError(''); setForm(initialForm); setShowCreate(true); }} disabled={!tenantId || !isCurrentResult || loading || !!error} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-2 hover:bg-indigo-700 transition-all shadow-sm shadow-indigo-500/20">
             <Plus className="w-4 h-4" /> Create Agent
           </button>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+      <div className="rounded-xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-800">
         Use Open private preview to test a draft locally. No API key is needed. Only signed-in company administrators can open its link.
       </div>
-      {copyMessage && <p role="status" className="text-sm text-white">{copyMessage}</p>}
+      {copyMessage && <p role="status" className="text-sm text-indigo-700 font-medium">{copyMessage}</p>}
 
       {loading || !isCurrentResult ? (
-        <div role="status" className="rounded-2xl bg-white p-8 text-slate-600">Loading company agents...</div>
+        <div role="status" className="rounded-xl bg-white p-8 text-slate-600 border border-slate-100">Loading company agents...</div>
       ) : error ? (
-        <div role="alert" className="rounded-2xl bg-rose-50 border border-rose-200 p-6 text-rose-800">
+        <div role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-6 text-rose-800">
           <div className="flex gap-2 font-bold"><AlertTriangle className="w-5 h-5" /> Unable to load agents</div>
           <p className="mt-2 text-sm">{error}</p>
           {!error.includes('session has expired') && <p className="mt-1 text-sm">Check that the backend and its agent storage are available, then refresh.</p>}
         </div>
       ) : agents.length === 0 ? (
-        <div className="rounded-2xl bg-white p-10 text-center text-slate-600">
+        <div className="rounded-xl bg-white p-10 text-center border border-slate-200 text-slate-600">
           <Bot className="w-10 h-10 mx-auto mb-3 text-indigo-400" />
           <h3 className="font-bold text-slate-900">No AI agents yet</h3>
           <p className="text-sm mt-1">Create an agent configuration to get started.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {agents.map((agent) => (
-            <article key={agent.agentId} className="bg-white p-6 rounded-3xl border border-slate-200 space-y-4">
+            <article key={agent.agentId} className="bg-white rounded-xl border border-slate-200 p-5 flex flex-col hover:shadow-md transition-all group">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600"><Bot className="w-6 h-6" /></div>
-                  <div><h3 className="font-black text-slate-900">{agent.displayName}</h3>
-                    {agent.agentId === 'main-agent' && <span className="text-xs text-indigo-700">Default agent</span>}
+                  <div className="p-3 rounded-xl bg-indigo-50 text-indigo-600"><Bot className="w-6 h-6" /></div>
+                  <div>
+                    <h3 className="font-black text-slate-900">{agent.displayName}</h3>
+                    {agent.agentId === 'main-agent' && <span className="text-xs text-indigo-700 font-bold">Default agent</span>}
                     <p className="text-xs text-slate-500">Model: {agent.modelId || 'Not specified'}</p>
                   </div>
                 </div>
                 <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">{agent.status || 'UNKNOWN'}</span>
               </div>
-              <div className="text-xs text-slate-600 space-y-1">
-                <p>Deployment: <strong>{agent.deploymentStatus || 'Unknown'}</strong></p>
+              <div className="text-xs text-slate-500 space-y-1 flex-1">
+                <p>Deployment: <strong className="text-slate-900">{agent.deploymentStatus || 'Unknown'}</strong></p>
                 <p>Brand: {agent.brandName || 'Not specified'}</p>
-                <p>Public key: {agent.publicAgentKey || 'Not specified'}</p>
+                <p>Public key: <span className="font-mono">{agent.publicAgentKey || 'Not specified'}</span></p>
                 <p>{agent.connectedTools?.length ? 'Connected: ' + agent.connectedTools.map(tool => tool.displayName).join(', ') : 'No enabled tools or forms connected'}</p>
               </div>
-              <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3 mt-3">
                 <button type="button" onClick={() => { setFormError(''); setEditing(agent); }}
-                  className="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700">Connect tools &amp; forms</button>
+                  className="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Connect tools &amp; forms</button>
                 <button type="button" disabled title="Changing publication status is unavailable in this interface." className="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold cursor-not-allowed">{agent.status?.toUpperCase() === 'PUBLISHED' ? 'Unpublish' : 'Publish'}</button>
-                <a href={`/agents/${encodeURIComponent(agent.agentId)}/preview`} target="_blank" rel="noopener noreferrer" className="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Open private preview</a>
-                <button type="button" onClick={() => void copyPreviewLink(agent.agentId)} className="px-3 py-2 rounded-xl border border-indigo-200 text-indigo-700 text-xs font-bold">Copy preview link</button>
+                <a href={`/agents/${encodeURIComponent(agent.agentId)}/preview`} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm shadow-indigo-500/20 hover:bg-indigo-700 px-3 py-2">Open private preview</a>
+                <button type="button" onClick={() => void copyPreviewLink(agent.agentId)} className="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50">Copy preview link</button>
               </div>
-              <label className="block text-xs font-bold text-slate-600">Private preview link
-                <input readOnly value={`${window.location.origin}/agents/${encodeURIComponent(agent.agentId)}/preview`} onFocus={(event) => event.currentTarget.select()} aria-label={`Private preview link for ${agent.displayName}`} className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-xs font-normal text-slate-700" />
+              <label className="block text-xs font-bold text-slate-700 mb-1">Private preview link
+                <input readOnly value={`${window.location.origin}/agents/${encodeURIComponent(agent.agentId)}/preview`} onFocus={(event) => event.currentTarget.select()} aria-label={`Private preview link for ${agent.displayName}`} className="w-full rounded-lg border border-slate-200 p-2 text-xs font-normal text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
               </label>
               <p className="text-xs text-slate-500">Open in this browser while signed in. This is not a public customer link.</p>
             </article>
@@ -315,50 +322,67 @@ export default function Agents() {
           <div className="space-y-4 overflow-y-auto p-5">
             {editing.status !== 'DRAFT' && <p className="text-sm text-amber-800">Changes will apply to this agent's customer chat immediately.</p>}
             {picker}
-            {formError && <p className="text-sm text-rose-700" role="alert">{formError}</p>}
+            {formError && <p className="text-sm text-rose-700 rounded-lg p-2 bg-red-50 border border-red-100" role="alert">{formError}</p>}
           </div>
-          <div className="flex justify-end gap-3 border-t border-slate-200 p-4 text-sm font-bold">
-            <button type="button" disabled={saving} onClick={() => setEditing(null)}>Cancel</button>
+          <div className="flex justify-end gap-3 border-t border-slate-100 p-4 text-sm font-bold">
+            <button type="button" disabled={saving} onClick={() => setEditing(null)} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-slate-700 hover:bg-slate-50">Cancel</button>
             <button type="button" onClick={saveConnections} disabled={saving || loadingTools || !!toolsError || !client}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-white disabled:opacity-50">{saving ? 'Saving...' : 'Save connections'}</button>
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-white disabled:opacity-50 shadow-sm shadow-indigo-500/20 hover:bg-indigo-700">{saving ? 'Saving...' : 'Save connections'}</button>
           </div>
         </ToolDialog>
       )}
       {isCurrentResult && showCreate && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="create-agent-title" className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-400/30 backdrop-blur-sm flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="create-agent-title" className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200">
               <h2 id="create-agent-title" className="text-lg font-bold text-slate-900">Create AI agent configuration</h2>
-              <button type="button" onClick={() => setShowCreate(false)} aria-label="Close" disabled={saving}><X className="w-5 h-5" /></button>
+              <button type="button" onClick={() => setShowCreate(false)} aria-label="Close" disabled={saving}><X className="w-5 h-5 text-slate-400 hover:text-slate-600" /></button>
             </div>
-            <form onSubmit={handleCreate} className="p-6 space-y-4 text-slate-800">
+            <form onSubmit={handleCreate} className="p-6 space-y-4 text-slate-900">
               <p className="text-sm text-slate-600">After saving, you can open a private local preview of this draft.</p>
-              {formError && <p role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-sm text-rose-800">{formError}</p>}
+              {formError && <p role="alert" className="rounded-xl bg-rose-50 border border-rose-100 p-3 text-sm text-rose-800">{formError}</p>}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <label className="text-xs font-bold">Display name *<input required maxLength={100} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
-                <label className="text-xs font-bold">Public URL key<input maxLength={63} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.publicAgentKey} onChange={(e) => setForm({ ...form, publicAgentKey: e.target.value })} placeholder="Generated from name if blank" className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
-                <label className="text-xs font-bold">Brand name<input maxLength={100} value={form.brandName} onChange={(e) => setForm({ ...form, brandName: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
-                <label className="text-xs font-bold">Deployment model ID *<input required maxLength={180} value={form.modelId} onChange={(e) => setForm({ ...form, modelId: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /><span className="mt-1 block text-xs font-normal text-slate-600">Stored for deployment; the local preview does not call this model.</span></label>
-                <label className="text-xs font-bold md:col-span-2">Suggested prompts (comma separated)<input value={form.suggestedPrompts} onChange={(e) => setForm({ ...form, suggestedPrompts: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
-                <label className="text-xs font-bold md:col-span-2">Welcome message<textarea maxLength={1000} value={form.welcomeMessage} onChange={(e) => setForm({ ...form, welcomeMessage: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
-                <label className="text-xs font-bold md:col-span-2">System instruction<textarea maxLength={8000} value={form.systemPrompt} onChange={(e) => setForm({ ...form, systemPrompt: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Display name *
+                  <input required maxLength={100} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Public URL key
+                  <input maxLength={63} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value={form.publicAgentKey} onChange={(e) => setForm({ ...form, publicAgentKey: e.target.value })} placeholder="Generated from name if blank" className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Brand name
+                  <input maxLength={100} value={form.brandName} onChange={(e) => setForm({ ...form, brandName: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Deployment model ID *
+                  <input required maxLength={180} value={form.modelId} onChange={(e) => setForm({ ...form, modelId: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" /><span className="mt-1 block text-xs text-slate-500">Stored for deployment; the local preview does not call this model.</span>
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1 md:col-span-2">Suggested prompts (comma separated)
+                  <input value={form.suggestedPrompts} onChange={(e) => setForm({ ...form, suggestedPrompts: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1 md:col-span-2">Welcome message
+                  <textarea maxLength={1000} value={form.welcomeMessage} onChange={(e) => setForm({ ...form, welcomeMessage: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
+                <label className="block text-xs font-bold text-slate-700 mb-1 md:col-span-2">System instruction
+                  <textarea maxLength={8000} value={form.systemPrompt} onChange={(e) => setForm({ ...form, systemPrompt: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                </label>
               </div>
               <fieldset className="space-y-3 rounded-xl border border-slate-200 p-3">
-                <legend className="px-1 text-sm font-bold">Local preview FAQ (optional)</legend>
-                <p className="text-xs text-slate-600">Add a customer question and the exact answer the guided preview should give.</p>
+                <legend className="px-1 text-sm font-bold text-slate-700">Local preview FAQ (optional)</legend>
+                <p className="text-xs text-slate-500">Add a customer question and the exact answer the guided preview should give.</p>
                 {form.previewFaq.map((entry, index) => (
                   <div key={index} className="grid gap-2 rounded-lg bg-slate-50 p-3">
-                    <label className="text-xs font-bold">Question {index + 1}<input required maxLength={160} value={entry.question} onChange={(event) => setForm({ ...form, previewFaq: form.previewFaq.map((item, i) => i === index ? { ...item, question: event.target.value } : item) })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
-                    <label className="text-xs font-bold">Answer {index + 1}<textarea required maxLength={1000} value={entry.answer} onChange={(event) => setForm({ ...form, previewFaq: form.previewFaq.map((item, i) => i === index ? { ...item, answer: event.target.value } : item) })} className="mt-1 w-full rounded-xl border border-slate-300 p-2 text-sm font-normal" /></label>
-                    <button type="button" aria-label={`Remove question ${index + 1}`} onClick={() => setForm({ ...form, previewFaq: form.previewFaq.filter((_, i) => i !== index) })} className="justify-self-start text-xs font-bold text-slate-600">Remove</button>
+                    <label className="block text-xs font-bold text-slate-700">Question {index + 1}
+                      <input required maxLength={160} value={entry.question} onChange={(event) => setForm({ ...form, previewFaq: form.previewFaq.map((item, i) => i === index ? { ...item, question: event.target.value } : item) })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                    </label>
+                    <label className="block text-xs font-bold text-slate-700">Answer {index + 1}
+                      <textarea required maxLength={1000} value={entry.answer} onChange={(event) => setForm({ ...form, previewFaq: form.previewFaq.map((item, i) => i === index ? { ...item, answer: event.target.value } : item) })} className="w-full rounded-xl border border-slate-200 p-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400" />
+                    </label>
+                    <button type="button" aria-label={`Remove question ${index + 1}`} onClick={() => setForm({ ...form, previewFaq: form.previewFaq.filter((_, i) => i !== index) })} className="justify-self-start text-xs font-bold text-indigo-600 hover:underline">Remove</button>
                   </div>
                 ))}
-                <button type="button" disabled={form.previewFaq.length >= 12} onClick={() => setForm({ ...form, previewFaq: [...form.previewFaq, { question: '', answer: '' }] })} className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50">Add question</button>
+                <button type="button" disabled={form.previewFaq.length >= 12} onClick={() => setForm({ ...form, previewFaq: [...form.previewFaq, { question: '', answer: '' }] })} className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 disabled:opacity-50 hover:bg-indigo-50">Add question</button>
               </fieldset>
-              {picker}
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
-                <button type="button" disabled={saving} onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold">Cancel</button>
-                <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-50">{saving ? 'Saving...' : 'Save draft'}</button>
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                <button type="button" disabled={saving} onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold disabled:opacity-50 shadow-sm shadow-indigo-500/20 hover:bg-indigo-700">{saving ? 'Saving...' : 'Save draft'}</button>
               </div>
             </form>
           </div>

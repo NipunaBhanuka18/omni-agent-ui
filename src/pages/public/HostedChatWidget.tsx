@@ -182,17 +182,17 @@ function WidgetConversation({ companySlug, agentSlug }: { companySlug: string; a
   }[thread.session.status] : isLoadingAgent ? 'Connecting...' : agentInfo.tenantId ? 'AI Assistant (Online)' : 'Unavailable';
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-3 sm:p-6 font-sans">
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-3 sm:p-6 font-sans">
       <div className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col h-[680px]">
         {/* Widget Top Header */}
-        <div className="p-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between border-b border-indigo-900/50">
+        <div className="p-4 bg-white flex items-center justify-between border-b border-slate-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-cyan-300 shadow-md">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md">
               <Bot className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-sm font-black tracking-tight">{agentInfo.name}</h2>
-              <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+              <span className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span role="status">{statusLabel}</span>
               </span>
@@ -204,7 +204,7 @@ function WidgetConversation({ companySlug, agentSlug }: { companySlug: string; a
               type="button"
               onClick={() => void sendToAgent('I would like to speak to a live agent.', false)}
               disabled={isSending || isLoadingAgent || !agentInfo.tenantId}
-              className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-md bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50"
             >
               <Headset className="w-3.5 h-3.5" />
               Request Human Assistant
@@ -245,7 +245,7 @@ function WidgetConversation({ companySlug, agentSlug }: { companySlug: string; a
 
                   <span
                     className={`text-[9px] block text-right ${
-                      m.sender === 'user' ? 'text-indigo-200' : 'text-slate-400'
+                      m.sender === 'user' ? 'text-indigo-100' : 'text-slate-400'
                     }`}
                   >
                     {m.timestamp}
