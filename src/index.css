@@ -11,19 +11,20 @@
    ============================================================================ */
 
 :root {
-  /* ── Dark mode (default) ── */
-  --slate-canvas: #050A14;
-  --slate-card: #0B1324;
-  --slate-card-border: rgba(56, 189, 248, 0.16);
-  --slate-input-bg: #070E1C;
+  /* ── Dark mode (default) — SLT-Mobitel enterprise slate ── */
+  --slate-canvas: #070B14;
+  --slate-sidebar: #0B1120;
+  --slate-card: #0F172A;
+  --slate-card-border: rgba(56, 189, 248, 0.14);
+  --slate-input-bg: #070A16;
   --slate-text: #F8FAFC;
   --slate-text-muted: #94A3B8;
   --slate-text-dim: #64748B;
-  --slate-border: rgba(56, 189, 248, 0.16);
-  --slate-border-soft: rgba(56, 189, 248, 0.08);
-  --slate-bg-muted: rgba(11, 19, 36, 0.6);
-  --slate-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
-  --slate-shadow-hover: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 4px 8px -2px rgb(0 0 0 / 0.4);
+  --slate-border: rgba(56, 189, 248, 0.14);
+  --slate-border-soft: rgba(56, 189, 248, 0.06);
+  --slate-bg-muted: rgba(11, 19, 36, 0.5);
+  --slate-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.45), 0 1px 2px -1px rgb(0 0 0 / 0.35);
+  --slate-shadow-hover: 0 12px 28px -6px rgb(0 0 0 / 0.55), 0 4px 8px -2px rgb(0 0 0 / 0.4);
   --slate-glass: rgba(255, 255, 255, 0.03);
   --slate-glass-border: rgba(255, 255, 255, 0.08);
   --brand-blue: #0066FF;
@@ -35,43 +36,44 @@
 }
 
 html.light {
-  /* ── Light mode ── */
-  --slate-canvas: #F1F5F9;
+  /* ── Light mode (soft, premium slate-mist) ── */
+  --slate-canvas: #EEF2F7;
   --slate-card: #FFFFFF;
-  --slate-card-border: #E2E8F0;
-  --slate-input-bg: #FFFFFF;
+  --slate-card-border: rgba(15, 23, 42, 0.07);
+  --slate-input-bg: #F8FAFC;
   --slate-text: #0F172A;
   --slate-text-muted: #475569;
   --slate-text-dim: #64748B;
-  --slate-border: #E2E8F0;
-  --slate-border-soft: #F1F5F9;
-  --slate-bg-muted: #F8FAFC;
-  --slate-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.03);
-  --slate-shadow-hover: 0 4px 12px -1px rgb(0 0 0 / 0.08), 0 2px 4px -1px rgb(0 0 0 / 0.04);
-  --slate-glass: rgba(255, 255, 255, 0.6);
-  --slate-glass-border: rgba(255, 255, 255, 0.4);
-  --brand-blue: #0066FF;
-  --brand-blue-glow: rgba(56, 189, 248, 0.35);
-  --brand-blue-2: #38BDF8;
-  --brand-emerald: #00E58F;
-  --brand-emerald-glow: rgba(0, 229, 143, 0.35);
+  --slate-border: #CBD5E1;
+  --slate-border-soft: #F4F7FB;
+  --slate-bg-muted: #F4F7FB;
+  --slate-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --slate-shadow-hover: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.05);
+  --slate-glass: rgba(255, 255, 255, 0.7);
+  --slate-glass-border: rgba(255, 255, 255, 0.5);
+  --brand-blue: #0066CC;
+  --brand-blue-glow: rgba(0, 102, 204, 0.16);
+  --brand-blue-2: #0066CC;
+  --brand-emerald: #059669;
+  --brand-emerald-glow: rgba(5, 150, 105, 0.16);
   color-scheme: light;
 }
 
 html.dark {
   /* Re-assert dark when class is present explicitly */
-  --slate-canvas: #050A14;
-  --slate-card: #0B1324;
-  --slate-card-border: rgba(56, 189, 248, 0.16);
-  --slate-input-bg: #070E1C;
+  --slate-canvas: #070B14;
+  --slate-sidebar: #0B1120;
+  --slate-card: #0F172A;
+  --slate-card-border: rgba(56, 189, 248, 0.14);
+  --slate-input-bg: #070A16;
   --slate-text: #F8FAFC;
   --slate-text-muted: #94A3B8;
   --slate-text-dim: #64748B;
-  --slate-border: rgba(56, 189, 248, 0.16);
-  --slate-border-soft: rgba(56, 189, 248, 0.08);
-  --slate-bg-muted: rgba(11, 19, 36, 0.6);
-  --slate-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
-  --slate-shadow-hover: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 4px 8px -2px rgb(0 0 0 / 0.4);
+  --slate-border: rgba(56, 189, 248, 0.14);
+  --slate-border-soft: rgba(56, 189, 248, 0.06);
+  --slate-bg-muted: rgba(11, 19, 36, 0.5);
+  --slate-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.45), 0 1px 2px -1px rgb(0 0 0 / 0.35);
+  --slate-shadow-hover: 0 12px 28px -6px rgb(0 0 0 / 0.55), 0 4px 8px -2px rgb(0 0 0 / 0.4);
   --slate-glass: rgba(255, 255, 255, 0.03);
   --slate-glass-border: rgba(255, 255, 255, 0.08);
   --brand-blue: #0066FF;
@@ -100,19 +102,38 @@ html {
    to the dark theme variables. Colored badges/buttons are preserved.
    ============================================================================ */
 @layer base {
+  /* Safety net: hardcoded light utilities anywhere in the app map to dark theme vars.
+     Colored brand slots (indigo/emerald/amber/rose) are intentionally preserved. */
   html.dark .bg-white,
   html.dark .bg-gray-50,
   html.dark .bg-slate-50 {
     background-color: var(--slate-card) !important;
   }
-  html.dark .text-gray-900 {
+  html.dark .bg-slate-100 {
+    background-color: var(--slate-bg-muted) !important;
+  }
+  html.dark .text-slate-900,
+  html.dark .text-gray-900,
+  html.dark .text-slate-800 {
     color: var(--slate-text) !important;
   }
-  html.dark .text-gray-600 {
+  html.dark .text-slate-700,
+  html.dark .text-gray-600,
+  html.dark .text-slate-600 {
     color: var(--slate-text-muted) !important;
   }
+  html.dark .text-slate-500 {
+    color: var(--slate-text-dim) !important;
+  }
+  html.dark .border-slate-200,
   html.dark .border-gray-200 {
     border-color: var(--slate-card-border) !important;
+  }
+  html.dark .border-slate-100 {
+    border-color: var(--slate-border-soft) !important;
+  }
+  html.dark .placeholder-slate-400::placeholder {
+    color: var(--slate-text-dim) !important;
   }
 }
 

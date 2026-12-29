@@ -180,7 +180,7 @@ export default function AdminLayout() {
 
       {/* === SIDEBAR === */}
       <aside
-        className={`w-[264px] bg-[var(--slate-card)] text-[var(--slate-text)] flex flex-col fixed h-full top-0 border-r border-[var(--slate-card-border)] z-40 transition-transform duration-300 shadow-[var(--slate-shadow)] ${
+        className={`w-[264px] bg-[var(--slate-sidebar)] text-[var(--slate-text)] flex flex-col fixed h-full top-0 border-r border-[var(--slate-card-border)] z-40 transition-transform duration-300 shadow-[var(--slate-shadow)] ${
           isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
@@ -279,7 +279,7 @@ export default function AdminLayout() {
 
             <div ref={searchContainerRef} className="relative w-48 sm:w-80">
               <Search
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[var(--slate-text-dim)]"
                 size={16}
               />
               <input
@@ -300,19 +300,19 @@ export default function AdminLayout() {
                   }
                 }}
                 placeholder="Search resources, agents, companies..."
-                className="w-full h-9 pl-10 pr-8 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
+                className="w-full h-9 pl-10 pr-8 bg-white dark:bg-[var(--slate-input-bg)] border border-slate-200 dark:border-[var(--slate-border)] rounded-lg text-xs text-slate-900 dark:text-[var(--slate-text)] placeholder-slate-400 dark:placeholder-[var(--slate-text-dim)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[var(--slate-text-dim)] hover:text-slate-600 dark:hover:text-[var(--slate-text-muted)] text-xs p-1"
                 >
                   ✕
                 </button>
               )}
 
               {isSearchOpen && searchQuery.trim().length > 0 && (
-                <div className="absolute left-0 right-0 top-11 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden z-50 max-h-80 overflow-y-auto divide-y divide-slate-100">
+                <div className="absolute left-0 right-0 top-11 bg-white dark:bg-[var(--slate-card)] border border-slate-200 dark:border-[var(--slate-card-border)] rounded-xl shadow-lg overflow-hidden z-50 max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-[var(--slate-border-soft)]">
                   {searchResults.length > 0 ? (
                     searchResults.map((item, idx) => {
                       const Icon = item.icon;
@@ -324,21 +324,21 @@ export default function AdminLayout() {
                             setIsSearchOpen(false);
                             setSearchQuery("");
                           }}
-                          className="p-3 hover:bg-indigo-50 cursor-pointer flex items-center gap-3 transition-colors group"
+                          className="p-3 hover:bg-indigo-50 dark:hover:bg-[rgba(99,102,241,0.10)] cursor-pointer flex items-center gap-3 transition-colors group"
                         >
-                          <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600 shrink-0">
+                          <div className="p-2 rounded-lg bg-indigo-50 dark:bg-[rgba(99,102,241,0.15)] text-indigo-600 dark:text-[var(--brand-blue-2)] shrink-0">
                             <Icon size={14} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 truncate">
+                              <span className="text-xs font-bold text-slate-900 dark:text-[var(--slate-text)] group-hover:text-indigo-600 group-hover:dark:text-[var(--brand-blue-2)] truncate">
                                 {item.title}
                               </span>
-                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 border border-indigo-200">
+                              <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-[rgba(99,102,241,0.18)] text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-[rgba(99,102,241,0.35)]">
                                 {item.category}
                               </span>
                             </div>
-                            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                            <p className="text-[10px] text-slate-500 dark:text-[var(--slate-text-dim)] truncate mt-0.5">
                               {item.desc}
                             </p>
                           </div>
@@ -346,7 +346,7 @@ export default function AdminLayout() {
                       );
                     })
                   ) : (
-                    <div className="p-4 text-center text-xs text-slate-400 font-medium">
+                    <div className="p-4 text-center text-xs text-slate-400 dark:text-[var(--slate-text-dim)] font-medium">
                       No matching resources found for "{searchQuery}"
                     </div>
                   )}
