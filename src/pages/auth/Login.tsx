@@ -6,6 +6,7 @@ import Button from '@/components/Button';
 import { useAuthStore } from '@/store/authStore';
 import { apiClient } from '@/api/apiClient';
 import { Bot, Mail, Lock, Building2, Layers, Cpu, Shield } from 'lucide-react';
+import FibreBackground from '@/components/FibreBackground';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -129,7 +130,8 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between p-4 sm:p-6 md:p-10 font-sans relative">
+    <FibreBackground>
+    <div className="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-10 font-sans relative">
       {/* Top Navbar Header */}
       <header className="relative z-10 max-w-7xl mx-auto w-full flex items-center justify-between py-3 px-4">
         <Link to="/" className="flex items-center gap-2.5">
@@ -287,5 +289,6 @@ export default function Login() {
         © 2026 OmniAI Corp. All rights reserved.
       </footer>
     </div>
+  </FibreBackground>
   );
 }

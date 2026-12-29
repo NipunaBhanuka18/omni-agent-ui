@@ -19,13 +19,13 @@ export default function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
-  const baseStyles = 'inline-flex items-center justify-center font-semibold transition-all duration-200 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]';
+  const baseStyles = 'inline-flex items-center justify-center font-semibold transition-all duration-200 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--slate-canvas)]';
 
   const variants = {
-    primary: 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 active:bg-indigo-800',
-    secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 active:bg-slate-200',
-    outline: 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:border-slate-300',
-    ghost: 'bg-transparent hover:bg-slate-100 text-slate-600 hover:text-slate-900',
+    primary: 'bg-brand-blue hover:bg-brand-blue/90 text-white shadow-sm shadow-[0_0_20px_rgba(56,189,248,0.35)] active:bg-brand-blue/90',
+    secondary: 'bg-[var(--slate-card)] border border-[var(--slate-card-border)] hover:bg-[var(--slate-bg-muted)] text-[var(--slate-text)] active:bg-[var(--slate-bg-muted)]',
+    outline: 'border border-[var(--slate-border)] bg-transparent hover:bg-[var(--slate-bg-muted)] text-[var(--slate-text)] hover:border-[var(--brand-blue-2)]',
+    ghost: 'bg-transparent hover:bg-[var(--slate-bg-muted)] text-[var(--slate-text-muted)] hover:text-[var(--slate-text)]',
   };
 
   const sizes = {

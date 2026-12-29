@@ -44,6 +44,11 @@ export default function InputField({
   const currentType = isPasswordType ? (showPassword ? 'text' : 'password') : type;
   const effectiveLeftIcon = leftIcon || icon;
 
+  const inputClasses = `w-full py-3 text-[var(--slate-text)] bg-transparent placeholder:[var(--slate-text-muted)] focus:outline-none disabled:cursor-not-allowed ${effectiveLeftIcon ? 'pl-2' : 'pl-3.5'
+    } ${rightIcon || isPasswordType ? 'pr-2' : 'pr-3.5'} ${className}`;
+
+  const containerClasses = `relative flex items-center w-full rounded-xl transition-all duration-200 ${wrapperClassName}`;
+
   return (
     <div className={`flex flex-col w-full ${containerClassName}`}>
       {/* Label & Optional Right Label Action */}
@@ -52,26 +57,31 @@ export default function InputField({
           {label && (
             <label
               htmlFor={inputId}
-              className="text-xs font-semibold text-slate-600 tracking-wide select-none"
+              className="text-xs font-semibold text-[var(--slate-text-muted)] tracking-wide select-none"
             >
               {label}
               {required && <span className="text-red-500 ml-0.5">*</span>}
             </label>
           )}
-          {labelRight && <div className="text-xs">{labelRight}</div>}
+          {labelRight && <div className="text-xs text-[var(--slate-text-muted)]">{labelRight}</div>}
         </div>
       )}
 
       {/* Input Container */}
       <div
-        className={`relative flex items-center w-full rounded-xl bg-white border transition-all duration-200 ${error
-            ? 'border-red-400 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/10 focus-within:bg-white'
-            : 'border-slate-200 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:bg-white hover:border-slate-300'
-          } ${disabled ? 'opacity-60 cursor-not-allowed bg-slate-100' : ''} ${wrapperClassName}`}
+        className={`
+          ${containerClasses}
+          bg-[var(--slate-input-bg)]
+          border border-[var(--slate-border)]
+          ${error
+            ? 'border-red-400 focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/10'
+            : 'focus-within:border-[var(--brand-blue-2)] focus-within:ring-2 focus-within:ring-[var(--brand-blue-glow)] hover:border-[var(--slate-border)]'}
+          ${disabled ? 'opacity-60 cursor-not-allowed bg-[var(--slate-bg-muted)]' : ''}
+        `}
       >
         {/* Left Icon */}
         {effectiveLeftIcon && (
-          <div className="pl-3.5 pr-1 text-slate-400 flex items-center justify-center pointer-events-none shrink-0">
+          <div className="pl-3.5 pr-1 text-[var(--slate-text-muted)] flex items-center justify-center pointer-events-none shrink-0">
             {effectiveLeftIcon}
           </div>
         )}
@@ -85,8 +95,7 @@ export default function InputField({
           placeholder={placeholder}
           disabled={disabled}
           required={required}
-          className={`w-full py-3 text-sm text-slate-900 bg-transparent placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed ${effectiveLeftIcon ? 'pl-2' : 'pl-3.5'
-            } ${rightIcon || isPasswordType ? 'pr-2' : 'pr-3.5'} ${className}`}
+          className={inputClasses}
           {...props}
         />
 
@@ -96,7 +105,7 @@ export default function InputField({
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
             tabIndex={-1}
-            className="pr-3.5 pl-1 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors shrink-0 cursor-pointer"
+            className="pr-3.5 pl-1 text-[var(--slate-text-muted)] hover:text-[var(--slate-text)] focus:outline-none transition-colors shrink-0 cursor-pointer"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? (
@@ -139,7 +148,7 @@ export default function InputField({
 
         {/* Right Icon */}
         {!isPasswordType && rightIcon && (
-          <div className="pr-3.5 pl-1 text-slate-400 flex items-center justify-center shrink-0">
+          <div className="pr-3.5 pl-1 text-[var(--slate-text-muted)] flex items-center justify-center shrink-0">
             {rightIcon}
           </div>
         )}
@@ -162,7 +171,7 @@ export default function InputField({
           <span>{error}</span>
         </p>
       ) : helperText ? (
-        <p className="mt-1.5 text-xs text-slate-500">{helperText}</p>
+        <p className="mt-1.5 text-xs text-[var(--slate-text-muted)]">{helperText}</p>
       ) : null}
     </div>
   );

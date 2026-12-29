@@ -4,6 +4,7 @@ import { Bot, Mail, Building2, Globe, User, Layers, Cpu, ArrowRight, Phone, Lock
 import ToastContainer, { type ToastMessage } from '@/components/Toast';
 import { useAuthStore } from '@/store/authStore';
 import { ENV } from '@/config/env';
+import FibreBackground from '@/components/FibreBackground';
 
 function inputClass(hasError: boolean) {
   return `w-full pl-10 pr-4 py-2.5 rounded-lg border text-base font-medium text-slate-900 bg-white focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400 ${
@@ -179,7 +180,8 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center p-4 sm:p-6 font-sans relative">
+    <FibreBackground>
+      <div className="min-h-screen flex flex-col justify-center p-4 sm:p-6 font-sans relative">
       {/* Main Card */}
       <div className="relative z-10 max-w-5xl w-full mx-auto bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-12">
 
@@ -580,5 +582,6 @@ export default function Register() {
 
       <ToastContainer toasts={toasts} onClose={removeToast} />
     </div>
+  </FibreBackground>
   );
 }

@@ -4,6 +4,7 @@ import { Bot, Shield, Mail, Lock, User } from 'lucide-react';
 import InputField from '@/components/InputField';
 import Button from '@/components/Button';
 import { ENV } from '@/config/env';
+import FibreBackground from '@/components/FibreBackground';
 
 export default function RegisterAdmin() {
   const navigate = useNavigate();
@@ -40,13 +41,10 @@ export default function RegisterAdmin() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
-      
-      {/* Background Ambient Glows */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none" />
+    <FibreBackground>
+      <div className="min-h-screen text-slate-100 flex items-center justify-center p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
 
-      {/* Top Header Link */}
+        {/* Top Header Link */}
       <header className="absolute top-0 left-0 right-0 p-6 flex items-center justify-between z-10 max-w-7xl mx-auto w-full">
         <Link to="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-purple-600 flex items-center justify-center font-black text-white text-sm">
@@ -205,5 +203,6 @@ export default function RegisterAdmin() {
       </div>
 
     </div>
+  </FibreBackground>
   );
 }

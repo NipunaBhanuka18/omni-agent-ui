@@ -17,8 +17,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setMounted(true);
     const stored = localStorage.getItem('omni_theme') as Theme | null;
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const initial: Theme = stored ?? (prefersDark ? 'dark' : 'light');
+    const initial: Theme = stored ?? 'dark';
     setThemeState(initial);
     document.documentElement.className = initial === 'dark' ? 'dark' : 'light';
   }, []);

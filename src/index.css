@@ -1,19 +1,48 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   SLT-Mobitel Futuristic Enterprise Theme — Dark / Light Mode
-   CSS custom properties switch between dark (default) and light.
+   Tailwind v4 custom dark variant: matches when `.dark` is on self or an ancestor
+   ============================================================================ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   SLT-Mobitel Futuristic Enterprise Theme — CSS custom properties
+   Dark mode is the DEFAULT (:root). Light mode is opted into via html.light.
    ============================================================================ */
 
-:root,
+:root {
+  /* ── Dark mode (default) ── */
+  --slate-canvas: #050A14;
+  --slate-card: #0B1324;
+  --slate-card-border: rgba(56, 189, 248, 0.16);
+  --slate-input-bg: #070E1C;
+  --slate-text: #F8FAFC;
+  --slate-text-muted: #94A3B8;
+  --slate-text-dim: #64748B;
+  --slate-border: rgba(56, 189, 248, 0.16);
+  --slate-border-soft: rgba(56, 189, 248, 0.08);
+  --slate-bg-muted: rgba(11, 19, 36, 0.6);
+  --slate-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
+  --slate-shadow-hover: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 4px 8px -2px rgb(0 0 0 / 0.4);
+  --slate-glass: rgba(255, 255, 255, 0.03);
+  --slate-glass-border: rgba(255, 255, 255, 0.08);
+  --brand-blue: #0066FF;
+  --brand-blue-glow: rgba(56, 189, 248, 0.25);
+  --brand-blue-2: #38BDF8;
+  --brand-emerald: #00E58F;
+  --brand-emerald-glow: rgba(0, 229, 143, 0.25);
+  color-scheme: dark;
+}
+
 html.light {
-  --slate-canvas: #F4F7FB;
-  --slate-canvas-inverted: #060B14;
+  /* ── Light mode ── */
+  --slate-canvas: #F1F5F9;
   --slate-card: #FFFFFF;
   --slate-card-border: #E2E8F0;
+  --slate-input-bg: #FFFFFF;
   --slate-text: #0F172A;
-  --slate-text-muted: #64748B;
-  --slate-text-dim: #94A3B8;
+  --slate-text-muted: #475569;
+  --slate-text-dim: #64748B;
   --slate-border: #E2E8F0;
   --slate-border-soft: #F1F5F9;
   --slate-bg-muted: #F8FAFC;
@@ -21,32 +50,35 @@ html.light {
   --slate-shadow-hover: 0 4px 12px -1px rgb(0 0 0 / 0.08), 0 2px 4px -1px rgb(0 0 0 / 0.04);
   --slate-glass: rgba(255, 255, 255, 0.6);
   --slate-glass-border: rgba(255, 255, 255, 0.4);
-  --brand-blue: #0066CC;
-  --brand-blue-glow: rgba(37, 137, 255, 0.35);
-  --brand-emerald: #10B981;
-  --brand-emerald-glow: rgba(16, 185, 129, 0.35);
+  --brand-blue: #0066FF;
+  --brand-blue-glow: rgba(56, 189, 248, 0.35);
+  --brand-blue-2: #38BDF8;
+  --brand-emerald: #00E58F;
+  --brand-emerald-glow: rgba(0, 229, 143, 0.35);
   color-scheme: light;
 }
 
 html.dark {
-  --slate-canvas: #060B14;
-  --slate-canvas-inverted: #F4F7FB;
-  --slate-card: rgba(13, 21, 38, 0.85);
-  --slate-card-border: rgba(255, 255, 255, 0.08);
+  /* Re-assert dark when class is present explicitly */
+  --slate-canvas: #050A14;
+  --slate-card: #0B1324;
+  --slate-card-border: rgba(56, 189, 248, 0.16);
+  --slate-input-bg: #070E1C;
   --slate-text: #F8FAFC;
   --slate-text-muted: #94A3B8;
   --slate-text-dim: #64748B;
-  --slate-border: rgba(255, 255, 255, 0.08);
-  --slate-border-soft: rgba(255, 255, 255, 0.04);
-  --slate-bg-muted: rgba(13, 21, 38, 0.6);
+  --slate-border: rgba(56, 189, 248, 0.16);
+  --slate-border-soft: rgba(56, 189, 248, 0.08);
+  --slate-bg-muted: rgba(11, 19, 36, 0.6);
   --slate-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.3);
   --slate-shadow-hover: 0 8px 24px -4px rgb(0 0 0 / 0.5), 0 4px 8px -2px rgb(0 0 0 / 0.4);
   --slate-glass: rgba(255, 255, 255, 0.03);
   --slate-glass-border: rgba(255, 255, 255, 0.08);
-  --brand-blue: #2589FF;
-  --brand-blue-glow: rgba(37, 137, 255, 0.25);
-  --brand-emerald: #00C853;
-  --brand-emerald-glow: rgba(0, 200, 83, 0.25);
+  --brand-blue: #0066FF;
+  --brand-blue-glow: rgba(56, 189, 248, 0.25);
+  --brand-blue-2: #38BDF8;
+  --brand-emerald: #00E58F;
+  --brand-emerald-glow: rgba(0, 229, 143, 0.25);
   color-scheme: dark;
 }
 
@@ -63,8 +95,31 @@ html {
   transition: background-color 0.3s ease;
 }
 
+/* ============================================================================
+   Global safety override: in dark mode, map leftover hardcoded light utilities
+   to the dark theme variables. Colored badges/buttons are preserved.
+   ============================================================================ */
+@layer base {
+  html.dark .bg-white,
+  html.dark .bg-gray-50,
+  html.dark .bg-slate-50 {
+    background-color: var(--slate-card) !important;
+  }
+  html.dark .text-gray-900 {
+    color: var(--slate-text) !important;
+  }
+  html.dark .text-gray-600 {
+    color: var(--slate-text-muted) !important;
+  }
+  html.dark .border-gray-200 {
+    border-color: var(--slate-card-border) !important;
+  }
+}
+
+/* ============================================================================
+   Enterprise component utilities
+   ============================================================================ */
 @layer utilities {
-  /* ── Enterprise card ──────────────────────────────────────────────────── */
   .crm-card {
     background: var(--slate-card);
     border: 1px solid var(--slate-card-border);
@@ -83,7 +138,6 @@ html {
     box-shadow: var(--slate-shadow-hover);
   }
 
-  /* ── Status badges ────────────────────────────────────────────────────── */
   .badge {
     display: inline-flex;
     align-items: center;
@@ -97,9 +151,9 @@ html {
   }
 
   .badge-active {
-    background: rgba(16, 185, 129, 0.15);
+    background: rgba(0, 229, 143, 0.15);
     color: var(--brand-emerald);
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    border: 1px solid rgba(0, 229, 143, 0.35);
   }
 
   .badge-pending {
@@ -109,9 +163,9 @@ html {
   }
 
   .badge-handoff {
-    background: rgba(37, 137, 255, 0.15);
+    background: rgba(0, 102, 255, 0.15);
     color: var(--brand-blue);
-    border: 1px solid rgba(37, 137, 255, 0.35);
+    border: 1px solid rgba(0, 102, 255, 0.35);
   }
 
   .badge-published {
@@ -126,7 +180,6 @@ html {
     border: 1px solid var(--slate-border-soft);
   }
 
-  /* ── Subtle table ─────────────────────────────────────────────────────── */
   .crm-table th {
     background: var(--slate-bg-muted);
     border-bottom: 1px solid var(--slate-border);
@@ -153,7 +206,6 @@ html {
     background-color: var(--slate-bg-muted);
   }
 
-  /* ── Hide scrollbars ─────────────────────────────────────────────────── */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -162,7 +214,6 @@ html {
     scrollbar-width: none;
   }
 
-  /* ── Styled scrollbars ────────────────────────────────────────────────── */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -177,6 +228,90 @@ html {
   ::-webkit-scrollbar-thumb:hover {
     background: var(--slate-text-dim);
   }
+}
+
+/* ============================================================================
+   SLT-Mobitel Fibre-Optic Light Stripes animations (GPU-accelerated)
+   ============================================================================ */
+@keyframes fibre-move {
+  0% {
+    transform: translateX(-140%) translateY(0) rotate(-16deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(160%) translateY(0) rotate(-16deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fibre-move-reverse {
+  0% {
+    transform: translateX(160%) translateY(0) rotate(-16deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(-140%) translateY(0) rotate(-16deg);
+    opacity: 0;
+  }
+}
+
+@keyframes fibre-drift-v {
+  0%, 100% {
+    transform: translateY(-10%) rotate(-16deg);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateY(10%) rotate(-16deg);
+    opacity: 0.95;
+  }
+}
+
+@keyframes ambient-pulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes grid-shift {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(40px, 40px);
+  }
+}
+
+.animate-fibre-move {
+  animation: fibre-move linear infinite;
+}
+.animate-fibre-move-reverse {
+  animation: fibre-move-reverse linear infinite;
+}
+.animate-fibre-drift-v {
+  animation: fibre-drift-v ease-in-out infinite;
+}
+.animate-ambient-pulse {
+  animation: ambient-pulse ease-in-out infinite;
+}
+.animate-grid-shift {
+  animation: grid-shift 20s linear infinite;
 }
 
 @keyframes float {

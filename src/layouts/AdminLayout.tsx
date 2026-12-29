@@ -169,32 +169,32 @@ export default function AdminLayout() {
   const navList = isAdminMode ? adminNavItems : companyNavItems;
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 font-sans relative">
+    <div className="flex min-h-screen bg-[var(--slate-canvas)] text-[var(--slate-text)] font-sans relative">
       {/* Mobile Overlay */}
       {isMobileSidebarOpen && (
         <div
           onClick={() => setIsMobileSidebarOpen(false)}
-          className="fixed inset-0 bg-slate-50/80 backdrop-blur-sm z-30 md:hidden"
+          className="fixed inset-0 bg-[var(--slate-canvas)]/80 backdrop-blur-sm z-30 md:hidden"
         />
       )}
 
-      {/* === SIDEBAR (Light Slate) === */}
+      {/* === SIDEBAR === */}
       <aside
-        className={`w-[264px] bg-white text-slate-700 flex flex-col fixed h-full top-0 border-r border-slate-200 z-40 transition-transform duration-300 shadow-sm ${
+        className={`w-[264px] bg-[var(--slate-card)] text-[var(--slate-text)] flex flex-col fixed h-full top-0 border-r border-[var(--slate-card-border)] z-40 transition-transform duration-300 shadow-[var(--slate-shadow)] ${
           isMobileSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
         {/* Logo Header */}
-        <div className="pt-5 pb-4 px-5 border-b border-slate-200 flex items-center justify-between">
+        <div className="pt-5 pb-4 px-5 border-b border-[var(--slate-card-border)] flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center shrink-0 shadow-sm shadow-indigo-500/25">
+            <div className="w-9 h-9 bg-[var(--brand-blue)] rounded-xl flex items-center justify-center shrink-0 shadow-sm shadow-[0_0_20px_rgba(0,102,255,0.35)]">
               <Bot className="w-5 h-5 text-white" />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-base font-black text-slate-900 tracking-tight leading-none">
-                Omni<span className="text-indigo-600">AI</span>
+              <h1 className="text-base font-black text-[var(--slate-text)] tracking-tight leading-none">
+                Omni<span className="text-[var(--brand-blue)]">AI</span>
               </h1>
-              <p className="text-[9px] font-extrabold text-indigo-600 tracking-widest uppercase mt-0.5 flex items-center gap-0.5">
+              <p className="text-[9px] font-extrabold text-[var(--brand-blue)] tracking-widest uppercase mt-0.5 flex items-center gap-0.5">
                 <Sparkles className="w-2 h-2" />
                 {isAdminMode ? "SUPER ADMIN" : companyDisplayName.toUpperCase()}
               </p>
@@ -202,7 +202,7 @@ export default function AdminLayout() {
           </Link>
           <button
             onClick={() => setIsMobileSidebarOpen(false)}
-            className="md:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+            className="md:hidden p-1.5 rounded-lg text-[var(--slate-text-muted)] hover:bg-[var(--slate-bg-muted)]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -216,9 +216,9 @@ export default function AdminLayout() {
                 setIsMobileSidebarOpen(false);
                 navigate(isAdminMode ? "/dashboard" : "/admin/dashboard");
               }}
-              className="w-full py-2 px-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-100 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="w-full py-2 px-3 rounded-lg bg-[var(--brand-blue)]/10 hover:bg-[var(--brand-blue)]/20 text-[var(--brand-blue)] text-xs font-bold border border-[var(--brand-blue)]/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[var(--brand-blue)]" />
               <span>Switch to {isAdminMode ? "Company Mode" : "Super Admin Mode"}</span>
             </button>
           </div>
@@ -236,14 +236,14 @@ export default function AdminLayout() {
                 onClick={() => setIsMobileSidebarOpen(false)}
                 className={`group flex items-center gap-3 h-10 w-full px-3 text-xs font-bold transition-all duration-200 rounded-lg cursor-pointer ${
                   active
-                    ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/25 border border-transparent scale-[1.02]"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-indigo-700"
+                    ? "bg-[var(--brand-blue)]/10 text-[var(--brand-blue)] border-l-4 border-[var(--brand-blue)] shadow-[0_0_20px_rgba(0,102,255,0.35)] scale-[1.02]"
+                    : "text-[var(--slate-text-muted)] hover:bg-[var(--slate-bg-muted)] hover:text-[var(--brand-blue)]"
                 }`}
               >
                 <div className={`w-7 h-7 flex items-center justify-center rounded-md shrink-0 transition-all ${
                   active
-                    ? "bg-white/20 text-white"
-                    : "bg-slate-100 text-slate-400 group-hover:bg-indigo-50 group-hover:text-indigo-700"
+                    ? "bg-[var(--brand-blue)] text-white"
+                    : "bg-[var(--slate-bg-muted)] text-[var(--slate-text-dim)] group-hover:bg-[var(--slate-bg-muted)] group-hover:text-[var(--brand-blue)]"
                 }`}>
                   <Icon size={15} strokeWidth={2} />
                 </div>
@@ -254,7 +254,7 @@ export default function AdminLayout() {
         </nav>
 
         {/* Logout Button */}
-        <div className="p-3 border-t border-slate-200">
+        <div className="p-3 border-t border-[var(--slate-card-border)]">
           <button
             onClick={handleLogout}
             className="w-full py-2 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-sm shadow-red-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
@@ -266,13 +266,13 @@ export default function AdminLayout() {
       </aside>
 
       {/* === MAIN CONTENT AREA === */}
-      <div className="flex-1 md:ml-[264px] flex flex-col min-h-screen w-full min-w-0 bg-white">
+      <div className="flex-1 md:ml-[264px] flex flex-col min-h-screen w-full min-w-0 bg-[var(--slate-canvas)]">
         {/* Top Navbar Header */}
-        <header className="h-16 flex items-center justify-between px-4 sm:px-8 z-10 sticky top-0 border-b border-slate-200 bg-white/90 backdrop-blur-md shadow-sm">
+        <header className="h-16 flex items-center justify-between px-4 sm:px-8 z-10 sticky top-0 border-b border-[var(--slate-card-border)] bg-[var(--slate-card)]/90 backdrop-blur-md shadow-[var(--slate-shadow)]">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="md:hidden p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 cursor-pointer"
+              className="md:hidden p-1.5 rounded-lg bg-[var(--slate-bg-muted)] hover:bg-[var(--slate-border)] text-[var(--slate-text-muted)] border border-[var(--slate-card-border)] cursor-pointer"
             >
               <Menu size={18} />
             </button>
@@ -356,25 +356,30 @@ export default function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-5 text-xs font-semibold">
-            <button className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-all cursor-pointer dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700">
+            <button className="p-1.5 rounded-lg bg-[var(--slate-bg-muted)] hover:bg-[var(--slate-border)] text-[var(--slate-text-muted)] border border-[var(--slate-card-border)] transition-all cursor-pointer">
               <Bell size={16} />
             </button>
             <button
               onClick={toggleTheme}
-              className="p-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition-all cursor-pointer dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-700"
+              className="p-1.5 rounded-lg bg-[var(--slate-bg-muted)] hover:bg-[var(--slate-border)] text-[var(--slate-text-muted)] border border-[var(--slate-card-border)] transition-all cursor-pointer"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
+            {/* AI & MCP Online status badge */}
+            <span className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[var(--brand-emerald)]/10 border border-[var(--brand-emerald)]/30 text-[var(--brand-emerald)] text-[10px] font-bold animate-pulse-glow">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-emerald)] shadow-[0_0_10px_rgba(0,229,143,0.7)]" />
+              AI &amp; MCP Online
+            </span>
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shadow-sm ring-2 ring-indigo-100 dark:bg-indigo-900/30 dark:text-cyan-200 dark:ring-indigo-900/50">
+              <div className="w-8 h-8 rounded-lg bg-[var(--brand-blue)]/20 text-[var(--brand-blue-2)] font-bold flex items-center justify-center text-xs shadow-sm ring-2 ring-[var(--brand-blue)]/30">
                 {initials}
               </div>
               <div className="hidden sm:flex flex-col text-left">
-                <span className="font-bold text-slate-900 leading-tight">
+                <span className="font-bold text-[var(--slate-text)] leading-tight">
                   {displayName}
                 </span>
-                <span className="text-[10px] text-indigo-600 font-bold tracking-wider">
+                <span className="text-[10px] text-[var(--brand-blue-2)] font-bold tracking-wider">
                   {workspaceLabel}
                 </span>
               </div>
